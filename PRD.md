@@ -1397,3 +1397,5 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 5. **构建核验**：`versionCode 31` / `versionName 4.22`；APK 内 `tju.js` 为 1.5.0、含 `parseSectionTimes`，`portal.js` 含 `mergeSectionTimes`；Manifest 已声明 `TodayWidgetService`（BIND_REMOTEVIEWS），布局含 `widget_today_item.xml`；签名仍为 `3ed6f40a…640be4`，可覆盖安装。
 6. **产物**：`我的日程-v4.22.apk` 4,970,706 B，SHA-256 `49f50f942ebfaaff52cd70817e951343c4c93852cc40f215dc5b5897a358fb4b`。
 7. **待真机复验**：在天大教务页重新导入并勾选同步作息，确认「生死教育」显示 18:30–20:05；桌面添加今日概览后确认项多可滑动、地点与长标题完整；下一项组件在窄尺寸下地点并到时间行。
+8. **线上发布验证**：私有 Storage 已保存 v4.22 APK 与清单；接口以 `versionCode=30` 请求返回 v4.22 更新，以 `versionCode=31` 请求返回 `{update:false}`；从返回的同域 HTTPS 地址实际下载 4,970,706 B，SHA-256 与 APK 一致。
+9. **GitHub Release**：已发布 `v4.22`，附件为 `my-schedule-v4.22.apk`；该附件与更新服务 APK 大小、SHA-256 一致，实际下载校验通过。
