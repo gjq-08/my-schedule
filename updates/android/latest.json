@@ -1,9 +1,9 @@
 {
-  "versionCode": 30,
-  "versionName": "4.21",
-  "notes": "修复天津大学教务导入课程节次串课的问题\n保留正式版空白数据、四个小组件、整页设置和内更新",
-  "apkObjectPath": "updates/android/my-schedule-4.21.apk",
-  "sha256": "32364958f5151ccbbd39ed710945cd35b30ba0ecb90df8aa2e9494c1380ae8e0",
-  "size": 4968513,
-  "publishedAt": "2026-11-28"
+  "versionCode": 31,
+  "versionName": "4.22",
+  "notes": "天大教务导入同步学校作息，修复课程时间显示\n课表显示起止时间、下一项组件显示地点、今日概览可滚动并优化长课名",
+  "apkObjectPath": "updates/android/my-schedule-4.22.apk",
+  "sha256": "49f50f942ebfaaff52cd70817e951343c4c93852cc40f215dc5b5897a358fb4b",
+  "size": 4970706,
+  "publishedAt": "2026-11-30"
 }
