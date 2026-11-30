@@ -3,8 +3,8 @@ import { state, loadData } from '../app.js';
 import { getTodayStr, formatDate, parseDate, getWeekday } from '../date.js';
 import { WEEKDAY_NAMES, REMIND_OPTIONS, TAG_COLORS } from '../config.js';
 import { escapeHtml, showConfirm, showToast, Modal } from '../ui.js';
-import { createActivity, updateActivity, deleteActivity, createTag } from '../api.js';
-import { ICON_BELL, ICON_PLUS, ICON_CHEVRON_DOWN, ICON_CHEVRON } from '../icons.js';
+import { createActivity, updateActivity, deleteActivity, deleteActivitySeries, createTag } from '../api.js';
+import { ICON_BELL, ICON_PLUS, ICON_CHEVRON_DOWN, ICON_CHEVRON, ICON_REPEAT } from '../icons.js';
 import { MASCOT_PEEK } from '../mascot.js';
 
 let activeTagFilter = null;
@@ -151,6 +151,18 @@ function getDateLabel(dateStr, today) {
   return `${d.getMonth() + 1}月${d.getDate()}日`;
 }
 
+// 从起始日按 7 天步进到结束日（含），最多 52 次
+function weeklyDates(startStr, untilStr) {
+  const out = [];
+  const end = parseDate(untilStr);
+  const d = parseDate(startStr);
+  while (d <= end && out.length <= 52) {
+    out.push(formatDate(d));
+    d.setDate(d.getDate() + 7);
+  }
+  return out;
+}
+
 function renderActivityGroup(label, items, data, isHistory) {
   const dateStr = items[0]?.date || '';
   const dt = dateStr ? parseDate(dateStr) : null;
@@ -179,6 +191,7 @@ function renderActivityGroup(label, items, data, isHistory) {
           <div class="act-meta">
             ${tag ? `<span class="tag-inline"><span class="tag-dot" style="background:${tag.color}"></span>${escapeHtml(tag.name)}</span>` : ''}
             ${act.location ? `<span>${escapeHtml(act.location)}</span>` : ''}
+            ${act.series_id ? `<span class="tag-inline act-repeat">${ICON_REPEAT}每周</span>` : ''}
             ${!act.all_day && act.end_time ? `<span>至 ${act.end_time}</span>` : ''}
             ${remindOpt ? `<span class="remind-icon">${ICON_BELL}${remindOpt.label}</span>` : ''}
           </div>
@@ -225,6 +238,23 @@ export function openActivityForm(activity, data) {
           <input class="form-input" type="time" name="end_time" required value="${activity?.end_time || ''}">
         </div>
       </div>
+      ${isEdit ? (activity?.series_id ? `
+        <div class="form-group">
+          <label class="form-label">重复</label>
+          <p class="settings-hint">这是一组每周重复日程中的一条，修改只影响本次；可在下方删除整组。</p>
+        </div>` : '') : `
+        <div class="form-group">
+          <label class="form-label">重复</label>
+          <select class="form-select" name="repeat" id="activity-repeat">
+            <option value="none">不重复</option>
+            <option value="weekly">每周重复</option>
+          </select>
+        </div>
+        <div class="form-group" id="repeat-until-group" style="display:none">
+          <label class="form-label">重复至 *</label>
+          <input class="form-input" type="date" name="repeat_until" id="repeat-until">
+          <p class="settings-hint">含当天，最多生成 52 条；每条都能单独修改或删除。</p>
+        </div>`}
       <div class="form-group">
         <label class="form-label">地点</label>
         <input class="form-input" name="location" value="${escapeHtml(activity?.location || '')}">
@@ -255,9 +285,10 @@ export function openActivityForm(activity, data) {
       </div>
       <div class="form-group">
         <label class="form-label">提醒</label>
-        <select class="form-select" name="remind_minutes">
+        <select class="form-select" name="remind_minutes" id="activity-remind">
           ${REMIND_OPTIONS.map(r => `<option value="${r.value ?? ''}" ${activity?.remind_minutes == r.value ? 'selected' : ''}>${r.label}</option>`).join('')}
         </select>
+        <p class="settings-hint" id="all-day-remind-hint" style="display:${activity?.all_day ? 'block' : 'none'}">全天日程暂不支持提醒。</p>
       </div>
       <div class="form-group">
         <label class="form-label">备注</label>
@@ -267,6 +298,7 @@ export function openActivityForm(activity, data) {
         <button type="submit" class="btn btn-primary">保存</button>
       </div>
       ${isEdit ? '<button type="button" class="btn btn-danger settings-full-btn" id="delete-activity-btn">删除日程</button>' : ''}
+      ${isEdit && activity?.series_id ? '<button type="button" class="btn btn-danger settings-full-btn" id="delete-series-btn">删除整个重复系列</button>' : ''}
     </form>
   `);
   modal.show();
@@ -274,10 +306,32 @@ export function openActivityForm(activity, data) {
   const body = modal.getContent();
   const allDayCheck = body.querySelector('input[name="all_day"]');
   const timeRow = body.querySelector('#time-row');
+  const remindSelect = body.querySelector('#activity-remind');
+  const allDayHint = body.querySelector('#all-day-remind-hint');
 
-  allDayCheck.addEventListener('change', () => {
+  const syncAllDay = () => {
     timeRow.style.display = allDayCheck.checked ? 'none' : '';
-  });
+    remindSelect.disabled = allDayCheck.checked;
+    allDayHint.style.display = allDayCheck.checked ? 'block' : 'none';
+    if (allDayCheck.checked) remindSelect.value = '';
+  };
+  syncAllDay();
+  allDayCheck.addEventListener('change', syncAllDay);
+
+  const repeatSelect = body.querySelector('#activity-repeat');
+  const untilGroup = body.querySelector('#repeat-until-group');
+  const untilInput = body.querySelector('#repeat-until');
+  if (repeatSelect) {
+    repeatSelect.addEventListener('change', () => {
+      const weekly = repeatSelect.value === 'weekly';
+      untilGroup.style.display = weekly ? '' : 'none';
+      if (weekly && !untilInput.value) {
+        const d = parseDate(body.querySelector('input[name="date"]').value || today);
+        d.setDate(d.getDate() + 56);
+        untilInput.value = formatDate(d);
+      }
+    });
+  }
 
   const newTagBtn = body.querySelector('#new-tag-btn');
   const newTagArea = body.querySelector('#new-tag-area');
@@ -342,8 +396,32 @@ export function openActivityForm(activity, data) {
       location: fd.get('location'),
       tag_id: fd.get('tag_id') || null,
       note: fd.get('note'),
-      remind_minutes: remindVal === '' ? null : parseInt(remindVal),
+      remind_minutes: allDay || remindVal == null || remindVal === '' ? null : parseInt(remindVal),
+      series_id: isEdit ? (activity?.series_id || null) : null,
     };
+
+    const repeat = repeatSelect ? repeatSelect.value : 'none';
+    if (!isEdit && repeat === 'weekly') {
+      const until = untilInput?.value || '';
+      if (!until) { showToast('请选择重复结束日期', 'error'); return; }
+      if (until < payload.date) { showToast('重复结束日期不能早于开始日期', 'error'); return; }
+      const dates = weeklyDates(payload.date, until);
+      if (!dates.length) { showToast('请检查重复日期', 'error'); return; }
+      if (dates.length > 52) { showToast('重复次数太多，最多 52 次', 'error'); return; }
+
+      payload.series_id = crypto.randomUUID();
+      try {
+        for (const dateStr of dates) {
+          await createActivity({ ...payload, date: dateStr });
+        }
+        modal.close();
+        showToast(`已创建 ${dates.length} 条每周日程`, 'success');
+        await loadData();
+      } catch (err) {
+        showToast('保存失败: ' + (err.code || '未知错误'), 'error');
+      }
+      return;
+    }
 
     try {
       if (isEdit) {
@@ -366,6 +444,22 @@ export function openActivityForm(activity, data) {
           await deleteActivity(activity.id);
           modal.close();
           showToast('已删除', 'success');
+          await loadData();
+        } catch (err) {
+          showToast('删除失败', 'error');
+        }
+      });
+    });
+  }
+
+  if (isEdit && activity?.series_id) {
+    body.querySelector('#delete-series-btn').addEventListener('click', () => {
+      const count = (data.activities || []).filter(a => a.series_id === activity.series_id).length;
+      showConfirm(`删除这一组每周重复日程（共 ${count} 条）？`, async () => {
+        try {
+          const res = await deleteActivitySeries(activity.series_id);
+          modal.close();
+          showToast(`已删除 ${res.removed} 条重复日程`, 'success');
           await loadData();
         } catch (err) {
           showToast('删除失败', 'error');

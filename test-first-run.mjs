@@ -25,8 +25,10 @@ const boot = (h) => handlers['/bootstrap'] = h;
 const mig = (h) => handlers['/migration'] = h;
 const snap = (h) => handlers['js/seed-data.json'] = h;
 
+const SEM_ID = '11111111-1111-4111-8111-111111111111';
+
 const bootData = () => ({
-  semesters: [{ id: 's1', name: '秋', start_monday: '2026-09-07', total_weeks: 19 }],
+  semesters: [{ id: SEM_ID, name: '秋', start_monday: '2026-09-07', total_weeks: 19 }],
   holidays: [{ id: 'h1', date: '2026-10-01', name: '国庆' }],
   courses: Array.from({ length: 37 }, (_, i) => ({ id: `00000000-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`, name: `课${i}`, weekday: (i % 7) + 1, start_period: 1, end_period: 2, week_start: 1, week_end: 18, parity: 'all', teacher: null, location: null, color: null, note: null })),
   exceptions: [], activities: [], tags: [],
@@ -161,11 +163,11 @@ resetStubs();
   const data = await api.fetchBootstrap();
   check('二次 bootstrap 不再联网', calls.length === before && data.courses.length === 37);
 
-  const created = await api.createCourse({ name: '离线新增', weekday: 2, start_period: 3, end_period: 4, week_start: 1, week_end: 16, parity: 'odd' });
+  const created = await api.createCourse({ name: '离线新增', weekday: 2, start_period: 3, end_period: 4, week_start: 1, week_end: 16, parity: 'odd', semester_id: SEM_ID });
   check('createCourse 走本地', created.id.length === 36);
   const list = await api.fetchCourses();
   check('fetchCourses 含新增', list.length === 38 && list.some(c => c.name === '离线新增'));
-  await api.updateCourse(created.id, { name: '离线改名', weekday: 2, start_period: 3, end_period: 4, week_start: 1, week_end: 16, parity: 'odd' });
+  await api.updateCourse(created.id, { name: '离线改名', weekday: 2, start_period: 3, end_period: 4, week_start: 1, week_end: 16, parity: 'odd', semester_id: SEM_ID });
   check('updateCourse 生效', (await api.fetchCourses()).some(c => c.name === '离线改名'));
   await api.deleteCourse(created.id);
   check('deleteCourse 生效', (await api.fetchCourses()).length === 37);

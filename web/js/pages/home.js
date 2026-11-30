@@ -3,7 +3,7 @@ import { switchTab } from '../app.js';
 import { getSemesterWeek, getTodayStr, getHolidayName, formatDate, getWeekday, getDayCourses, parseDate, getTermSeasonLabel } from '../date.js';
 import { WEEKDAY_NAMES } from '../config.js';
 import { escapeHtml } from '../ui.js';
-import { loadTodos, isTodoCompleted } from './todos.js';
+import { loadTodos, isTodoCompleted, saveTodos } from './todos.js';
 import { loadUpcomingCountdowns } from './countdown.js';
 import { ICON_BELL, ICON_CALENDAR, ICON_CHECK_SQUARE } from '../icons.js';
 import { MASCOT_GLIDE } from '../mascot.js';
@@ -299,9 +299,11 @@ function findNextUpcomingItem(data, today, nowMin, semester, weekNum) {
     const futureDateStr = formatDate(futureDate);
 
     const { semester: futureSem, weekNum: futureWeek } = getSemesterWeek(futureDateStr);
-    if (!futureSem) continue;
 
-    const futureDayCourses = getDayCourses(data.courses, data.exceptions, futureDateStr, futureSem, futureWeek);
+    // 假期/学期外没有课程，但日程与学期无关，仍要继续找
+    const futureDayCourses = futureSem
+      ? getDayCourses(data.courses, data.exceptions, futureDateStr, futureSem, futureWeek)
+      : [];
     const futureDayActivities = data.activities.filter(a => a.date === futureDateStr);
     const futureItems = buildTimelineItems(futureDayCourses, futureDayActivities, data);
 
@@ -401,7 +403,7 @@ function renderTodayTodos() {
         todo.completed = true;
       }
 
-      localStorage.setItem('todos', JSON.stringify(all));
+      saveTodos(all);
       renderTodayTodos();
     });
   });

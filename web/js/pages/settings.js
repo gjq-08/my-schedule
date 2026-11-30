@@ -1,11 +1,11 @@
 // pages/settings.js - 分组式设置：首页模块入口 + 二级设置页
 // 运行时数据一律读存储；config 的 PERIOD_TIMES 仅作"恢复默认"模板。
-import { PERIOD_TIMES, MAX_PERIOD } from '../config.js';
+import { PERIOD_TIMES, MAX_PERIOD, TAG_COLORS } from '../config.js';
 import { escapeHtml, showToast, showConfirm, Modal } from '../ui.js';
-import { createSemester, updateSemester, deleteSemester, updatePeriodTimes } from '../api.js';
+import { createSemester, updateSemester, deleteSemester, updatePeriodTimes, createHoliday, deleteHoliday, createTag, updateTag, deleteTag } from '../api.js';
 import { playReminderSound } from '../audio.js';
 import { loadData } from '../app.js';
-import { getMeta, getSemesters, getPeriodTimes, listCourses } from '../store.js';
+import { getMeta, getSemesters, getPeriodTimes, getHolidays, listCourses, listTags } from '../store.js';
 import { importFromCloud, isCloudImportEnabled } from '../first-run.js';
 import { exportBackup, readBackupFile, previewCounts, applyBackup } from '../backup.js';
 import { isWidgetNative, getWidgetStatus, syncWidgetsNow, requestExactAlarmFromWidget } from '../widget-snapshot.js';
@@ -20,12 +20,14 @@ import {
   channelMuteReason,
   openAppSettings,
 } from '../native-notify.js';
-import { ICON_BELL, ICON_CALENDAR, ICON_CLOCK, ICON_ARCHIVE, ICON_WIDGETS, ICON_DOWNLOAD, ICON_LINK, ICON_CHEVRON } from '../icons.js';
+import { ICON_BELL, ICON_CALENDAR, ICON_CLOCK, ICON_ARCHIVE, ICON_WIDGETS, ICON_DOWNLOAD, ICON_LINK, ICON_CHEVRON, ICON_SUN, ICON_TAG } from '../icons.js';
 import { checkForUpdates, getCurrentVersion, isUpdateNative } from '../update.js';
 
 const SETTINGS_MODULES = [
   { key: 'semesters', group: '学习安排', title: '学期管理', desc: '课程按哪个学期、第几周显示', icon: ICON_CALENDAR },
   { key: 'periods', group: '学习安排', title: '作息时间表', desc: '课表时间轴与当前课程判断', icon: ICON_CLOCK },
+  { key: 'holidays', group: '学习安排', title: '节假日', desc: '停课日与首页假期提示', icon: ICON_SUN },
+  { key: 'tags', group: '学习安排', title: '标签管理', desc: '日程分类的名称与颜色', icon: ICON_TAG },
   { key: 'reminders', group: '提醒通知', title: '提醒设置', desc: '权限、铃声、振动与测试', icon: ICON_BELL },
   { key: 'backup', group: '数据与桌面', title: '数据备份', desc: '换机前导出，恢复时覆盖导入', icon: ICON_ARCHIVE },
   { key: 'widgets', group: '数据与桌面', title: '桌面小组件', desc: '添加到桌面并保持刷新', icon: ICON_WIDGETS },
@@ -101,6 +103,8 @@ export async function openSettingsModal(data) {
   const renderers = {
     semesters: renderSemesters,
     periods: renderPeriods,
+    holidays: renderHolidays,
+    tags: renderTags,
     reminders: renderReminders,
     backup: renderBackup,
     widgets: renderWidgets,
@@ -234,6 +238,182 @@ export async function openSettingsModal(data) {
     if (code === 'invalid_start_monday') return '请选择有效的起始日期';
     if (code === 'invalid_total_weeks') return '总周数需为 1–30 的整数';
     return code || err?.message || '未知错误';
+  }
+
+  // ===== 节假日 =====
+  function renderHolidays(page) {
+    const items = getHolidays().slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    page.innerHTML = `
+      <div class="settings-section">
+        ${settingsGuide('节假日怎么用', '这里添加的日期会被当作停课日：课表显示「休」、当天课程不出现，首页会提示假期。', [
+          '按校历添加放假日，例如国庆节、校庆日。',
+          '调休补课请用课表里的「课程调整」添加补课，不在这里建节假日。',
+          '删除后当天课程会立即恢复显示。',
+        ])}
+      </div>
+      <div class="settings-section">
+        <div class="section-title">已添加 ${items.length} 天</div>
+        <div id="holiday-list">
+          ${items.length ? items.map(h => `
+            <div class="semester-item">
+              <div class="semester-info">
+                <div class="semester-name">${escapeHtml(h.name)}</div>
+                <div class="semester-meta">${h.date}</div>
+              </div>
+              <div class="semester-actions">
+                <button class="btn btn-danger btn-sm" data-del="${h.id}">删除</button>
+              </div>
+            </div>`).join('') : '<div class="settings-empty">还没有节假日，点下方按钮添加。</div>'}
+        </div>
+        <button class="btn btn-primary btn-sm settings-full-btn" id="add-holiday-btn">+ 添加节假日</button>
+      </div>
+    `;
+    page.querySelector('#add-holiday-btn').addEventListener('click', () => openHolidayForm());
+    page.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const h = items.find(x => x.id === btn.dataset.del);
+        showConfirm(`删除「${h.name}」？当天课程会恢复显示。`, async () => {
+          try {
+            await deleteHoliday(h.id);
+            showToast('已删除节假日', 'success');
+            renderHolidays(page);
+            loadData();
+          } catch (err) {
+            showToast('删除失败：' + (err.code || '未知错误'), 'error');
+          }
+        });
+      });
+    });
+  }
+
+  function openHolidayForm() {
+    const modal = new Modal('添加节假日', `
+      <form id="holiday-form">
+        <div class="form-group">
+          <label class="form-label">日期 *</label>
+          <input class="form-input" type="date" name="date" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">名称 *</label>
+          <input class="form-input" name="name" maxlength="50" required placeholder="如 国庆节">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">添加</button>
+      </form>
+    `);
+    modal.show();
+    modal.getContent().querySelector('#holiday-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await createHoliday({ date: fd.get('date'), name: String(fd.get('name')).trim() });
+        modal.close();
+        showToast('已添加节假日', 'success');
+        renderHolidays(host.querySelector('[data-page="holidays"]'));
+        loadData();
+      } catch (err) {
+        const code = err?.code;
+        showToast(code === 'duplicate_holiday' ? '这一天已经添加过节假日了' : '添加失败：' + (code || '未知错误'), 'error');
+      }
+    });
+  }
+
+  // ===== 标签管理 =====
+  function renderTags(page) {
+    const tags = listTags();
+    const counts = {};
+    for (const a of (data.activities || [])) {
+      if (a.tag_id) counts[a.tag_id] = (counts[a.tag_id] || 0) + 1;
+    }
+    page.innerHTML = `
+      <div class="settings-section">
+        ${settingsGuide('标签怎么用', '标签用来给日程分类，可在日程表单里选择。改名和换色会同步到所有已使用的日程。', [
+          '删除标签不会删除日程，只会把日程变回「无标签」。',
+          '颜色会显示在日程列表和首页时间线的左侧圆点上。',
+        ])}
+      </div>
+      <div class="settings-section">
+        <div class="section-title">已有标签</div>
+        <div id="tag-list">
+          ${tags.length ? tags.map(t => `
+            <div class="semester-item">
+              <div class="semester-info">
+                <div class="semester-name"><span class="tag-dot" style="background:${t.color}"></span>${escapeHtml(t.name)}</div>
+                <div class="semester-meta">${counts[t.id] || 0} 条日程使用</div>
+              </div>
+              <div class="semester-actions">
+                <button class="btn btn-secondary btn-sm" data-edit="${t.id}">编辑</button>
+                <button class="btn btn-danger btn-sm" data-del="${t.id}">删除</button>
+              </div>
+            </div>`).join('') : '<div class="settings-empty">还没有标签。日程表单里也能直接新建。</div>'}
+        </div>
+        <button class="btn btn-primary btn-sm settings-full-btn" id="add-tag-btn">+ 新建标签</button>
+      </div>
+    `;
+    page.querySelector('#add-tag-btn').addEventListener('click', () => openTagForm(null));
+    page.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => openTagForm(tags.find(t => t.id === btn.dataset.edit)));
+    });
+    page.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const t = tags.find(x => x.id === btn.dataset.del);
+        const used = counts[t.id] || 0;
+        showConfirm(`删除标签「${t.name}」？${used ? `已有 ${used} 条日程会变为无标签，` : ''}日程本身不会删除。`, async () => {
+          try {
+            await deleteTag(t.id);
+            showToast('已删除标签', 'success');
+            renderTags(page);
+            loadData();
+          } catch (err) {
+            showToast('删除失败：' + (err.code || '未知错误'), 'error');
+          }
+        });
+      });
+    });
+  }
+
+  function openTagForm(tag) {
+    const isEdit = !!tag;
+    const selected = (isEdit && tag.color) || TAG_COLORS[0];
+    const modal = new Modal(isEdit ? '编辑标签' : '新建标签', `
+      <form id="tag-form">
+        <div class="form-group">
+          <label class="form-label">名称 *</label>
+          <input class="form-input" name="name" maxlength="50" required value="${escapeHtml(tag?.name || '')}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">颜色</label>
+          <div class="color-picker" id="tag-color-picker">
+            ${TAG_COLORS.map(c => `<button type="button" class="color-swatch ${c === selected ? 'selected' : ''}" data-color="${c}" style="background:${c}" aria-label="颜色 ${c}"></button>`).join('')}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">${isEdit ? '保存' : '创建'}</button>
+      </form>
+    `);
+    modal.show();
+    const body = modal.getContent();
+    let color = selected;
+    body.querySelectorAll('#tag-color-picker .color-swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        body.querySelectorAll('#tag-color-picker .color-swatch').forEach(s => s.classList.remove('selected'));
+        sw.classList.add('selected');
+        color = sw.dataset.color;
+      });
+    });
+    body.querySelector('#tag-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = String(new FormData(e.target).get('name') || '').trim();
+      if (!name) { showToast('请输入标签名称', 'error'); return; }
+      try {
+        if (isEdit) await updateTag(tag.id, { name, color });
+        else await createTag({ name, color });
+        modal.close();
+        showToast(isEdit ? '标签已更新' : '标签已创建', 'success');
+        renderTags(host.querySelector('[data-page="tags"]'));
+        loadData();
+      } catch (err) {
+        showToast('保存失败：' + (err?.code || '未知错误'), 'error');
+      }
+    });
   }
 
   // ===== 作息时间表 =====

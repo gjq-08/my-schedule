@@ -1399,3 +1399,43 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 7. **待真机复验**：在天大教务页重新导入并勾选同步作息，确认「生死教育」显示 18:30–20:05；桌面添加今日概览后确认项多可滑动、地点与长标题完整；下一项组件在窄尺寸下地点并到时间行。
 8. **线上发布验证**：私有 Storage 已保存 v4.22 APK 与清单；接口以 `versionCode=30` 请求返回 v4.22 更新，以 `versionCode=31` 请求返回 `{update:false}`；从返回的同域 HTTPS 地址实际下载 4,970,706 B，SHA-256 与 APK 一致。
 9. **GitHub Release**：已发布 `v4.22`，附件为 `my-schedule-v4.22.apk`；该附件与更新服务 APK 大小、SHA-256 一致，实际下载校验通过。
+
+## 82. v4.23 稳定性修复与节假日/标签/重复日程/快捷方式（2026-11-30）
+
+1. **背景**：v4.22 全量检查发现 5 处会影响实际使用的问题；同时补齐三个信息管理缺口（节假日无法录入、标签只能新建不能管理、日程不能重复），并增加 Android 长按快捷方式。本版不引入云端依赖，数据格式向前兼容。
+
+2. **修复**
+   - **首页勾选待办不同步**：[home.js](file:///C:/Users/admin/Desktop/某某的app/web/js/pages/home.js) 改为复用 [todos.js](file:///C:/Users/admin/Desktop/某某的app/web/js/pages/todos.js) 的 `saveTodos`，勾选后立即重建提醒排期并广播 `schedule:data-changed`，桌面待办组件同步刷新；修复“已完成待办到点仍提醒、组件仍显示未完成”。
+   - **跨天不刷新**：[app.js](file:///C:/Users/admin/Desktop/某某的app/web/js/app.js) 记录上次渲染日期；回到前台或每 60 秒检查，日期变化时整体重载，首页日期、周次、今日时间线与课表“今天”标记不再停留在昨天。
+   - **假期/学期外漏掉未来日程**：首页“下一项”向未来 30 天扫描时，只在有学期时取课程，日程继续扫描；修复假期中明天有日程却显示“接下来没有安排”。
+   - **数据损坏被静默覆盖**：[store.js](file:///C:/Users/admin/Desktop/某某的app/web/js/store.js) 区分“未初始化”和“已存在但解析失败”；后者把原始字符串保存到 `appData.corrupt`（只保留首次副本），并在首页顶部提示从未损坏前导出的备份恢复，避免清空数据被无声吞掉。
+   - **提醒能选但不会触发**：待办表单要求设置了提醒就填写截止时间和日期（每日重复只需时间）；全天日程禁用提醒并给出说明，避免“设了提醒却永远不响”。
+
+3. **新功能**
+   - **节假日**：设置 → 学习安排 → 节假日，可增删日期与名称；写入 `appData.holidays`，课表显示“休”、当天课程不出现、首页与小组件提示假期。重复日期拒绝添加。
+   - **标签管理**：设置 → 学习安排 → 标签管理，支持新建、改名、换色、删除；显示使用条数；删除只把日程的 `tag_id` 置空，不删日程。
+   - **每周重复日程**：新建日程时可选“每周重复 + 重复至”，按 7 天步进生成独立实例（最多 52 条），共用 `series_id`；列表与首页显示“每周”标记；单条可单独改/删，编辑时可“删除整个重复系列”。提醒、组件、备份对每条实例正常生效。
+   - **长按快捷方式**：Android 静态快捷方式“新建待办 / 新建日程”（`res/xml/shortcuts.xml` + 两个矢量图标）；冷启动由 [SystemBridgePlugin.java](file:///C:/Users/admin/Desktop/某某的app/android-app/android/app/src/main/java/com/hzq/schedule/SystemBridgePlugin.java) 的 `getLaunchAction` 取出，热启动由 [MainActivity.java](file:///C:/Users/admin/Desktop/某某的app/android-app/android/app/src/main/java/com/hzq/schedule/MainActivity.java) 经 `SystemBridge` 事件转发，Web 端直接打开对应新建表单。低于 Android 7.1 自动忽略。
+
+4. **兼容性**
+   - 旧备份无需改格式：`holidays` 已存在；旧日程无 `series_id` 时按普通日程处理，编辑时置空。
+   - 备份仍覆盖 `appData`、`localMeta`、`todos`、`countdowns`、`reminderSettings` 五个键。
+   - 本版不改 appId、签名与存储键，可覆盖安装。
+
+5. **回归**
+   - `node test-store.mjs` 88/88（新增标签更新、节假日增删/去重、系列整组删除、损坏数据保留用例；修正过期的教师长度与 `semester_id` 夹具）。
+   - `node test-first-run.mjs` 41/41；`node test-portal.mjs` 47/47。
+   - headless Edge（CDP）19/19：首页待办勾选写入并广播、节假日增删、标签增改删、每周重复生成 5 条并按周递进/整组删除、假期“下一项”找到日程、缺时间提醒被拦下、快捷方式冷启动打开新建待办；412px 与 1200px 布局截图核对，无运行时错误。
+
+6. **构建核验**
+   - `versionCode 32` / `versionName 4.23`；APK 内 `app.js` 含 `initShortcuts`、`activities.js` 含 `weeklyDates`、`store.js` 含 `createHoliday`；`res/xml/shortcuts.xml` 与两个快捷方式图标已打包。
+   - Manifest 的 `MainActivity` 已声明 `android.app.shortcuts`；签名仍为 `3ed6f40a…640be4`，可覆盖安装。
+
+7. **产物**
+   - `我的日程-v4.23.apk` 4,980,735 B，SHA-256 `eb6a83c57404009ad3a3995eb0dc270cb343e805e603fe9c62a11f6ea13bac7d`。
+
+8. **待真机复验**
+   - 长按桌面图标出现两个快捷方式，分别打开“新建待办 / 新建日程”。
+   - 首页勾选一条带提醒的待办后，到点不再提醒；桌面待办组件同步消失。
+   - 添加节假日（如 12 月 25 日）后，当天课表显示“休”，首页出现假期提示，重启 App 仍保留。
+   - 跨天（整晚挂后台）后回到 App，首页日期与课表“今天”已更新。

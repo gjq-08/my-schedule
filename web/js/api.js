@@ -61,6 +61,10 @@ export async function deleteActivity(id) {
   return store.deleteActivity(id);
 }
 
+export async function deleteActivitySeries(seriesId) {
+  return store.deleteActivitySeries(seriesId);
+}
+
 // Tags
 export async function fetchTags() {
   return store.listTags();
@@ -70,8 +74,25 @@ export async function createTag(tag) {
   return store.createTag(tag);
 }
 
+export async function updateTag(id, tag) {
+  return store.updateTag(id, tag);
+}
+
 export async function deleteTag(id) {
   return store.deleteTag(id);
+}
+
+// Holidays
+export async function fetchHolidays() {
+  return store.listHolidays();
+}
+
+export async function createHoliday(holiday) {
+  return store.createHoliday(holiday);
+}
+
+export async function deleteHoliday(id) {
+  return store.deleteHoliday(id);
 }
 
 // Settings

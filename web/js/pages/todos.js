@@ -18,7 +18,7 @@ export function loadTodos() {
   }
 }
 
-function saveTodos(todos) {
+export function saveTodos(todos) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
   requestReminderSync();
   window.dispatchEvent(new CustomEvent('schedule:data-changed', { detail: { source: 'todos' } }));
@@ -408,6 +408,20 @@ export function openTodoForm(todo, onSave) {
     const dailyRepeat = body.querySelector('#todo-daily-repeat').checked;
     const note = body.querySelector('#todo-note').value.trim() || null;
     const courseId = body.querySelector('#todo-course').value || null;
+
+    // 排期需要截止时间；不拦下来会“设置了提醒但永远不会响”
+    if (dailyRepeat && remindMinutes != null && !dueTime) {
+      showToast('每天重复的提醒需要填写截止时间', 'error');
+      return;
+    }
+    if (!dailyRepeat && remindMinutes != null && (!dueDate || !dueTime)) {
+      showToast('设置提醒需要填写截止日期和时间', 'error');
+      return;
+    }
+    if (!dailyRepeat && dueTime && !dueDate) {
+      showToast('填写截止时间时也需要选择日期', 'error');
+      return;
+    }
 
     const todoData = {
       title: titleVal,

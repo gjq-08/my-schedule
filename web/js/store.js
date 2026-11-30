@@ -5,7 +5,10 @@ import { ApiError } from './errors.js';
 import { PERIOD_TIMES } from './config.js';
 
 const APP_KEY = 'appData';
+const APP_CORRUPT_KEY = 'appData.corrupt';
 const META_KEY = 'localMeta';
+
+let corruptionDetected = false;
 
 const uuid_re = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const date_re = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,12 +40,34 @@ const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const pad2 = (n) => String(n).padStart(2, '0');
 const toDateStr = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
+// 数据损坏时保留原始文本，首启导入覆盖前仍可人工恢复
+function preserveCorrupt(rawText) {
+  corruptionDetected = true;
+  try {
+    if (localStorage.getItem(APP_CORRUPT_KEY) == null) {
+      localStorage.setItem(APP_CORRUPT_KEY, rawText);
+    }
+  } catch { /* 配额不足时不阻断启动 */ }
+}
+
+export function hadCorruption() {
+  return corruptionDetected;
+}
+
 function read() {
+  const rawText = localStorage.getItem(APP_KEY);
+  if (rawText == null) return null;
   let raw = null;
   try {
-    raw = JSON.parse(localStorage.getItem(APP_KEY));
-  } catch { /* 损坏视为未初始化 */ }
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.courses)) return null;
+    raw = JSON.parse(rawText);
+  } catch {
+    preserveCorrupt(rawText);
+    return null;
+  }
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.courses)) {
+    preserveCorrupt(rawText);
+    return null;
+  }
   const data = { ...EMPTY(), ...raw };
   let dirty = false;
 
@@ -277,7 +302,7 @@ export function deleteException(id) {
 // === Activities ===
 function validateActivity(body) {
   if (!body || typeof body !== 'object') fail('invalid_body');
-  const { title, date, start_time, end_time, all_day, location, tag_id, note, remind_minutes } = body;
+  const { title, date, start_time, end_time, all_day, location, tag_id, note, remind_minutes, series_id } = body;
   if (!title || typeof title !== 'string') fail('invalid_title');
   if (!date || !date_re.test(date)) fail('invalid_date');
   if (typeof all_day !== 'boolean') fail('invalid_all_day');
@@ -285,10 +310,12 @@ function validateActivity(body) {
   if (end_time && !time_re.test(end_time)) fail('invalid_end_time');
   if (tag_id !== null && tag_id !== undefined && !uuid_re.test(tag_id)) fail('invalid_tag_id');
   if (remind_minutes !== null && remind_minutes !== undefined && ![5, 15, 30, 60].includes(remind_minutes)) fail('invalid_remind_minutes');
+  if (series_id !== null && series_id !== undefined && !uuid_re.test(series_id)) fail('invalid_series_id');
   return {
     title: cut(title, 200), date, start_time: start_time || null, end_time: end_time || null,
     all_day, location: cut(location, 100), tag_id: tag_id || null, note: cut(note, 1000),
     remind_minutes: remind_minutes ?? null,
+    series_id: series_id || null,
   };
 }
 
@@ -322,6 +349,17 @@ export function deleteActivity(id) {
   return { ok: true };
 }
 
+// 删除整组每周重复日程（只删同 series_id 的实例）
+export function deleteActivitySeries(seriesId) {
+  if (!uuid_re.test(seriesId || '')) fail('invalid_series_id');
+  const data = read();
+  const before = data.activities.length;
+  data.activities = data.activities.filter(a => a.series_id !== seriesId);
+  const removed = before - data.activities.length;
+  if (removed) write(data);
+  return { ok: true, removed };
+}
+
 // === Tags ===
 export function listTags() {
   return [...read().tags].sort((a, b) => cmp(a.name, b.name));
@@ -337,6 +375,19 @@ export function createTag(body) {
   data.tags.push(row);
   write(data);
   return row;
+}
+
+export function updateTag(id, body) {
+  if (!body || typeof body !== 'object') fail('invalid_body');
+  const { name, color } = body;
+  if (!name || typeof name !== 'string') fail('invalid_name');
+  if (!color || typeof color !== 'string') fail('invalid_color');
+  const data = read();
+  const idx = data.tags.findIndex(t => t.id === id);
+  if (idx === -1) fail('not_found', 404);
+  data.tags[idx] = { id, name: cut(name, 50), color: cut(color, 20) };
+  write(data);
+  return data.tags[idx];
 }
 
 export function deleteTag(id) {
@@ -396,6 +447,37 @@ export function deleteSemester(id) {
   data.exceptions = data.exceptions.filter(e => !removedCourses.includes(e.course_id));
   write(data);
   return { ok: true, removedCourses: removedCourses.length };
+}
+
+// === Holidays ===
+function validateHoliday(body) {
+  if (!body || typeof body !== 'object') fail('invalid_body');
+  const { date, name } = body;
+  if (!date || !date_re.test(date)) fail('invalid_date');
+  if (!name || typeof name !== 'string') fail('invalid_name');
+  return { date, name: cut(name, 50) };
+}
+
+export function listHolidays() {
+  return [...read().holidays].sort((a, b) => cmp(a.date, b.date));
+}
+
+export function createHoliday(body) {
+  const data = read();
+  const row = { id: uuid(), ...validateHoliday(body) };
+  if (data.holidays.some(h => h.date === row.date)) fail('duplicate_holiday');
+  data.holidays.push(row);
+  write(data);
+  return row;
+}
+
+export function deleteHoliday(id) {
+  const data = read();
+  const idx = data.holidays.findIndex(h => h.id === id);
+  if (idx === -1) fail('not_found', 404);
+  data.holidays.splice(idx, 1);
+  write(data);
+  return { ok: true };
 }
 
 // === Period times（作息时间表）===

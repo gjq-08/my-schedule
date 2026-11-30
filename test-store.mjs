@@ -19,15 +19,21 @@ function expectFail(name, fn, code) {
   catch (e) { check(name, e instanceof ApiError && e.code === code, `got ${e.code}`); }
 }
 
+const SEM_ID = '11111111-1111-4111-8111-111111111111';
+
 function reset(data) {
   store.clear();
   if (data) store.set('appData', JSON.stringify(data));
   else {
-    store.set('appData', JSON.stringify({ semesters: [], holidays: [], courses: [], exceptions: [], activities: [], tags: [], settings: { sound: true, vibrate: true, notify: false } }));
+    store.set('appData', JSON.stringify({
+      semesters: [{ id: SEM_ID, name: '2026-2027 学年秋季学期', start_monday: '2026-09-07', total_weeks: 19 }],
+      holidays: [], courses: [], exceptions: [], activities: [], tags: [],
+      settings: { sound: true, vibrate: true, notify: false },
+    }));
   }
 }
 
-const validCourse = { name: '高等数学', teacher: '王老师', location: 'A101', weekday: 1, start_period: 1, end_period: 2, week_start: 1, week_end: 18, parity: 'all' };
+const validCourse = { name: '高等数学', teacher: '王老师', location: 'A101', weekday: 1, start_period: 1, end_period: 2, week_start: 1, week_end: 18, parity: 'all', semester_id: SEM_ID };
 const uuid_re = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 // === 课程校验（与 handler.mjs 逐条对齐）===
@@ -54,11 +60,11 @@ reset();
 {
   const c = s.createCourse({ ...validCourse, name: 'n'.repeat(150), teacher: 't'.repeat(80), location: 'l'.repeat(150), color: 'c'.repeat(30), note: 'x'.repeat(600) });
   check('name 截断 100', c.name.length === 100);
-  check('teacher 截断 50', c.teacher.length === 50);
+  check('teacher 保留 80（上限 200）', c.teacher.length === 80);
   check('location 截断 100', c.location.length === 100);
   check('color 截断 20', c.color.length === 20);
   check('note 截断 500', c.note.length === 500);
-  const n = s.createCourse({ name: '无可选字段', weekday: 4, start_period: 1, end_period: 1, week_start: 1, week_end: 8, parity: 'odd' });
+  const n = s.createCourse({ name: '无可选字段', weekday: 4, start_period: 1, end_period: 1, week_start: 1, week_end: 8, parity: 'odd', semester_id: SEM_ID });
   check('可选字段缺省为 null', n.teacher === null && n.location === null && n.color === null && n.note === null);
 }
 
@@ -145,11 +151,44 @@ reset();
   check('标签建立', uuid_re.test(t.id) && t.name === '学习');
   expectFail('缺 color', () => s.createTag({ name: 'x' }), 'invalid_color');
   expectFail('缺 name', () => s.createTag({ color: '#fff' }), 'invalid_name');
+  const upd = s.updateTag(t.id, { name: '学习计划', color: '#F07868' });
+  check('标签更新', upd.id === t.id && upd.name === '学习计划' && upd.color === '#F07868');
+  expectFail('updateTag 不存在', () => s.updateTag('00000000-0000-0000-0000-000000000000', { name: 'x', color: '#fff' }), 'not_found');
   s.createActivity({ title: '带标签', date: '2026-11-23', all_day: true, tag_id: t.id });
   check('活动绑定标签', s.listActivities()[0].tag_id === t.id);
   s.deleteTag(t.id);
   check('删标签置空活动 tag_id', s.listActivities()[0].tag_id === null && s.listTags().length === 0);
   expectFail('deleteTag 不存在', () => s.deleteTag('00000000-0000-0000-0000-000000000000'), 'not_found');
+}
+
+// === 节假日 ===
+reset();
+{
+  const h = s.createHoliday({ date: '2026-10-01', name: '国庆节' });
+  check('节假日建立', uuid_re.test(h.id) && h.date === '2026-10-01' && h.name === '国庆节');
+  expectFail('重复日期拒绝', () => s.createHoliday({ date: '2026-10-01', name: '国庆' }), 'duplicate_holiday');
+  expectFail('空名称拒绝', () => s.createHoliday({ date: '2026-10-02' }), 'invalid_name');
+  expectFail('日期格式错误', () => s.createHoliday({ date: '2026-10-3', name: 'x' }), 'invalid_date');
+  s.createHoliday({ date: '2026-09-25', name: '中秋节' });
+  const sorted = s.listHolidays().map(x => x.date);
+  check('节假日按日期排序', JSON.stringify(sorted) === JSON.stringify(['2026-09-25', '2026-10-01']), sorted.join(','));
+  s.deleteHoliday(h.id);
+  check('删除节假日', s.listHolidays().length === 1);
+  expectFail('删除不存在节假日', () => s.deleteHoliday('00000000-0000-0000-0000-000000000000'), 'not_found');
+}
+
+// === 每周重复系列 ===
+reset();
+{
+  const sid = crypto.randomUUID();
+  const a = s.createActivity({ title: '例会', date: '2026-11-23', start_time: '19:00', all_day: false, series_id: sid });
+  check('series_id 保存', a.series_id === sid);
+  s.createActivity({ title: '例会', date: '2026-11-30', start_time: '19:00', all_day: false, series_id: sid });
+  s.createActivity({ title: '普通日程', date: '2026-11-24', all_day: true });
+  check('系列写入 2 条', s.listActivities().filter(x => x.series_id === sid).length === 2);
+  const res = s.deleteActivitySeries(sid);
+  check('整组删除', res.removed === 2 && s.listActivities().length === 1);
+  expectFail('series 非 uuid 拒绝', () => s.deleteActivitySeries('abc'), 'invalid_series_id');
 }
 
 // === 设置 ===
@@ -168,6 +207,8 @@ reset();
   check('无 appData 时未就绪', s.isReady() === false);
   store.set('appData', '{ broken json');
   check('损坏 JSON 视为未就绪', s.isReady() === false);
+  check('损坏原始数据已保留', store.get('appData.corrupt') === '{ broken json');
+  check('损坏标记可查询', s.hadCorruption() === true);
   store.set('appData', JSON.stringify({ courses: [] }));
   check('缺集合时容错为空数据', s.isReady() === true);
   const partial = s.getAll();

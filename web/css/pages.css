@@ -1019,6 +1019,8 @@
   line-height: 1.45;
 }
 .tag-inline { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-500); }
+.act-repeat svg { width: 12px; height: 12px; }
+.semester-name .tag-dot { margin-right: 6px; vertical-align: 1px; }
 .act-note {
   margin-top: 3px;
   font-size: var(--fs-xs);

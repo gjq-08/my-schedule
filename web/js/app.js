@@ -58,11 +58,15 @@ async function loadData() {
     state.loaded = true;
     state.loading = false;
     hideErrorBanner();
+    if (store.hadCorruption()) {
+      showErrorBanner('检测到本地数据损坏：原始数据已保留在 appData.corrupt，请到 设置 → 数据备份 导入备份恢复。');
+    }
     renderCurrentPage();
     updateWeekInfo();
     bootReminders();
     requestReminderSync(state.data);
     initWidgetBridge({ navigate: switchTab }).catch(() => {});
+    initShortcuts().catch(() => {});
     scheduleUpdateCheck();
     if (imported) {
       const c = imported.counts;
@@ -125,6 +129,7 @@ function updateWeekInfo() {
 }
 
 function renderCurrentPage() {
+  renderedDay = getTodayStr();
   const content = document.getElementById('page-content');
   switch (state.currentTab) {
     case 'home':
@@ -161,6 +166,46 @@ function switchTab(tab) {
 
 let remindersBooted = false;
 let updateCheckScheduled = false;
+let renderedDay = null;
+let shortcutsBooted = false;
+
+// 长按桌面图标 → 新建待办 / 新建日程（Android static shortcuts）
+async function initShortcuts() {
+  const bridge = window.Capacitor?.Plugins?.SystemBridge;
+  if (!bridge) return;
+  if (!shortcutsBooted) {
+    shortcutsBooted = true;
+    try {
+      await bridge.addListener('shortcut', (ev) => handleShortcutAction(ev?.action));
+    } catch { /* 忽略 */ }
+  }
+  try {
+    const res = await bridge.getLaunchAction();
+    if (res?.action) handleShortcutAction(res.action);
+  } catch { /* 忽略 */ }
+}
+
+function handleShortcutAction(action) {
+  if (!state.loaded || !action) return;
+  if (document.querySelector('.modal-overlay')) return;
+  if (action === 'new_todo') {
+    import('./pages/todos.js').then((m) => {
+      switchTab('todos');
+      m.openTodoForm(null, (newTodo) => {
+        const all = m.loadTodos();
+        all.unshift(newTodo);
+        m.saveTodos(all);
+        switchTab('todos');
+        showToast('待办已创建', 'success');
+      });
+    });
+  } else if (action === 'new_activity') {
+    import('./pages/activities.js').then((m) => {
+      switchTab('activities');
+      m.openActivityForm(null, state.data);
+    });
+  }
+}
 
 function scheduleUpdateCheck() {
   if (updateCheckScheduled) return;
@@ -200,10 +245,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // 回到前台时整体重建，覆盖"App 长期在后台、期间数据变化"的情形（PRD §11.3 时机 4）
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.loaded) {
+      if (getTodayStr() !== renderedDay) {
+        loadData();
+        return;
+      }
       requestReminderSync(state.data);
       widgetOnVisible();
     }
   });
+
+  // 跨天（例如整晚挂在前台）时自动重绘，避免首页日期与课表「今天」停在昨天
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && state.loaded && !state.loading && getTodayStr() !== renderedDay) {
+      loadData();
+    }
+  }, 60000);
 });
 
 // Export for pages to use
