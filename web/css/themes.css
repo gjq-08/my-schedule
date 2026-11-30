@@ -51,11 +51,27 @@ html[data-theme="soft-utility"] {
   --primary-press: #234B52;
   --danger-press: #8F3B31;
 
-  /* 圆角：12–16 档，控制在大圆角与尖锐之间 */
-  --r-1: 6px;
-  --r-2: 12px;
-  --r-3: 14px;
-  --r-4: 16px;
+  /* 吉祥物线条跟随深海青 */
+  --mascot-blue: var(--blue-600);
+
+  /* 圆角：12–20 档，卡片/按钮/输入 16，图标 12，底部抽屉顶 20 */
+  --r-1: 12px;
+  --r-2: 16px;
+  --r-3: 16px;
+  --r-4: 20px;
+
+  /* 字号：12 / 13 / 15 / 17 / 22 / 28，与 brief 的移动端字阶一致 */
+  --fs-2xs: 12px;
+  --fs-xs: 13px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fs-hero: 28px;
+
+  /* 底部标签栏按 brief 固定 64px */
+  --nav-h: 64px;
 
   /* 投影：卡片用 1px 环替代边框，按钮保留一层青色柔光 */
   --elev-1: 0 0 0 1px rgba(45, 91, 99, 0.07), 0 1px 2px rgba(32, 59, 64, 0.04);
@@ -63,10 +79,10 @@ html[data-theme="soft-utility"] {
   --elev-3: 0 10px 24px rgba(32, 59, 64, 0.16);
   --shadow-sheet: 0 -12px 40px rgba(32, 59, 64, 0.12);
 
-  /* 动效：只做颜色与轻微缩放，不做弹跳 */
+  /* 动效：160–200ms，只做颜色与 0.98 轻按，不做弹跳 */
   --ease: cubic-bezier(0.2, 0, 0, 1);
-  --dur-1: 0.12s;
-  --dur-2: 0.18s;
+  --dur-1: 0.16s;
+  --dur-2: 0.2s;
   --dur-3: 0.2s;
 }
 
@@ -93,4 +109,105 @@ html[data-theme="soft-utility"] .form-select:focus,
 html[data-theme="soft-utility"] .form-textarea:focus {
   border-color: var(--blue-600);
   box-shadow: 0 0 0 4px rgba(169, 216, 204, 0.5);
+}
+
+/* ---------- 组件：任务卡（Mist 底 + 1px 15% 主色描边，无投影） ---------- */
+html[data-theme="soft-utility"] .home-card,
+html[data-theme="soft-utility"] .next-upcoming-card,
+html[data-theme="soft-utility"] .timetable-grid,
+html[data-theme="soft-utility"] .settings-card,
+html[data-theme="soft-utility"] .settings-details,
+html[data-theme="soft-utility"] .settings-page .settings-section,
+html[data-theme="soft-utility"] .cd-feature,
+html[data-theme="soft-utility"] .import-entry-card {
+  background: var(--canvas);
+  border: 1px solid rgba(45, 91, 99, 0.15);
+  border-radius: var(--r-3);
+  box-shadow: none;
+}
+
+html[data-theme="soft-utility"] .home-card,
+html[data-theme="soft-utility"] .settings-page .settings-section { padding: 20px; }
+
+/* 下一项保留课程色左侧强调条，不被统一描边覆盖 */
+html[data-theme="soft-utility"] .next-upcoming-card {
+  border: 1px solid rgba(45, 91, 99, 0.15);
+  border-left: 4px solid var(--course-color, var(--blue-500));
+}
+html[data-theme="soft-utility"] .next-upcoming-card.empty {
+  border-left-color: var(--line-2);
+  background: var(--canvas-2);
+}
+
+html[data-theme="soft-utility"] .home-card .tl-dot { box-shadow: 0 0 0 3px var(--canvas); }
+html[data-theme="soft-utility"] .tt-table { background: transparent; }
+html[data-theme="soft-utility"] .home-card .section-head .section-title { font-size: var(--fs-lg); }
+
+/* 图标块：40px 薄荷底、12px 圆角 */
+html[data-theme="soft-utility"] .home-empty-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #A9D8CC;
+  color: var(--ink-900);
+}
+
+/* 输入：白底 + 20% 主色描边 + 16px 圆角，聚焦 4px 薄荷环 */
+html[data-theme="soft-utility"] .form-input,
+html[data-theme="soft-utility"] .form-select,
+html[data-theme="soft-utility"] .form-textarea {
+  min-height: 44px;
+  border-color: rgba(45, 91, 99, 0.2);
+  border-radius: var(--r-2);
+  background: var(--surface);
+}
+html[data-theme="soft-utility"] .form-input::placeholder,
+html[data-theme="soft-utility"] .form-textarea::placeholder { color: rgba(85, 112, 119, 0.6); }
+
+/* 按钮：16px 圆角、44px 触控高度；主按钮保留 brief 的青色柔光 */
+html[data-theme="soft-utility"] .btn { min-height: 44px; border-radius: var(--r-2); }
+html[data-theme="soft-utility"] .btn-sm { min-height: 36px; border-radius: var(--r-1); }
+html[data-theme="soft-utility"] .fab { border-radius: var(--r-2); }
+
+/* 进度条：8px、薄荷灰轨道、深青填充 */
+html[data-theme="soft-utility"] .todo-progress-bar { height: 8px; background: #D9E8E3; }
+html[data-theme="soft-utility"] .todo-progress-fill { background: var(--blue-600); transition: width var(--dur-2) var(--ease); }
+
+/* 主题选择项：白色浮层，16px 圆角 */
+html[data-theme="soft-utility"] .theme-option {
+  background: var(--surface);
+  border: 1px solid rgba(45, 91, 99, 0.15);
+  border-radius: var(--r-2);
+}
+
+/* 按下只做 0.98 轻缩，不做弹跳 */
+html[data-theme="soft-utility"] .btn:active:not(:disabled),
+html[data-theme="soft-utility"] .fab:active,
+html[data-theme="soft-utility"] .btn-icon:active,
+html[data-theme="soft-utility"] #settings-btn:active,
+html[data-theme="soft-utility"] .settings-entry:active { transform: scale(0.98); }
+html[data-theme="soft-utility"] #bottom-tabs .btab:active .btab-icon { transform: scale(0.98); }
+
+/* 单列窄版心：移动 480，桌面 560 */
+html[data-theme="soft-utility"] #page-content { max-width: 480px; }
+@media (min-width: 768px) {
+  html[data-theme="soft-utility"] #page-content { max-width: 560px; padding-left: 20px; padding-right: 20px; }
+}
+@media (min-width: 900px) {
+  html[data-theme="soft-utility"] #page-content { max-width: 560px; }
+  html[data-theme="soft-utility"] .home-dash { display: flex; flex-direction: column; gap: 14px; }
+  html[data-theme="soft-utility"] .home-side { gap: 14px; }
+}
+
+/* 底部抽屉：白底、20px 顶圆角、顶部 10% 主色细线 */
+@media (max-width: 767px) {
+  html[data-theme="soft-utility"] .modal {
+    border-radius: 20px 20px 0 0;
+    border-top: 1px solid rgba(45, 91, 99, 0.1);
+  }
+}
+
+/* 字重上限 600（brief：weights stay at 600 or below） */
+html[data-theme="soft-utility"] :is(.modal-title, .page-title, .section-title, .sub-section-title, .today-date, .next-label, .next-time, .next-name, .home-empty-title, .home-empty-action, .tl-start, .todo-progress-text, .mini-meta .due-overdue, .home-cd-days, .week-label, .day-chip-d, .day-view-date, .dc-time, .grid-header.today, .grid-header .holiday-badge, .grid-period-label, .course-block .block-name, .course-block .block-parity, .tt-day-name, .tt-holiday, .tt-period-num, .tt-course-name, .tt-course-parity, .day-head-main, .act-time, .todo-summary-text strong, .todo-group-name, .todo-priority, .todo-due .due-overdue, .todo-meta .due-overdue, .priority-option.selected, .cd-big, .cd-feature-eyebrow, .cd-feature-title, .countdown-num, .cd-cat-option.selected, .settings-group-label, .settings-guide-title, .settings-step-index, .settings-feature-name, .settings-subgroup-title, .settings-details summary, .contact-name, .settings-page .settings-section .section-title, .settings-hint strong, .period-num, .import-entry-title, .import-summary strong, .import-format, .import-target strong, .import-row-name, .import-mode-hint strong, .update-notes-title, h1, h2, h3, h4, .app-title) {
+  font-weight: 600;
 }

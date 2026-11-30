@@ -1,7 +1,7 @@
 // mascot.js - 原创角色「小飞」：蓝白折纸飞机，内联 SVG，无外部资源
 // 只出现在：开屏、首页页眉、空状态、成功 toast
 const INK = 'var(--ink-900)';
-const BLUE = 'var(--blue-600)';
+const BLUE = 'var(--mascot-blue)';
 const FOLD = 'var(--blue-100)';
 const NOSE = 'var(--yellow)';
 

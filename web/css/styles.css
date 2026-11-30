@@ -54,6 +54,9 @@
   --primary-press: #1A5396;
   --danger-press: #A6392E;
 
+  /* 吉祥物线条色：默认保持原有品牌蓝，主题可覆盖 */
+  --mascot-blue: #2878D0;
+
   /* 表面 */
   --surface: #FFFFFF;
   --canvas: #F3F7FC;
