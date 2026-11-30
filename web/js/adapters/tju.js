@@ -330,6 +330,57 @@
     return out;
   }
 
+  var CN_DIGIT = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+
+  function sectionNumber(raw) {
+    var s = String(raw || '').replace(/\s+/g, '');
+    if (/^\d+$/.test(s)) return Number(s);
+    var m = s.match(/^(十)?([一二三四五六七八九])?$/);
+    if (!m) return null;
+    if (!m[1]) return m[2] ? CN_DIGIT[m[2]] : null;
+    return 10 + (m[2] ? CN_DIGIT[m[2]] : 0);
+  }
+
+  function pad2(t) {
+    var p = String(t || '').split(':');
+    if (p.length !== 2) return '';
+    return ('0' + p[0]).slice(-2) + ':' + ('0' + p[1]).slice(-2);
+  }
+
+  // 从课表页表格里读学校作息："第5节 13:30-14:15"。教务没给就返回空，不动本机作息。
+  function parseSectionTimes(html) {
+    var slots = Object.create(null);
+    function add(section, start, end) {
+      var s = Number(section);
+      var a = pad2(start);
+      var b = pad2(end);
+      if (!(s >= 1 && s <= 14) || !a || !b || a >= b) return;
+      if (!slots[s]) slots[s] = { section: s, start: a, end: b };
+    }
+    function scan(text) {
+      var t = String(text || '').replace(/\s+/g, '');
+      var nm = t.match(/第\s*([一二三四五六七八九十\d]{1,3})\s*节/);
+      var tm = t.match(/(\d{1,2}:\d{2})\s*[-~—–－至]\s*(\d{1,2}:\d{2})/);
+      if (!nm || !tm) return;
+      add(sectionNumber(nm[1]), tm[1], tm[2]);
+    }
+    var doc = null;
+    try { doc = new DOMParser().parseFromString(String(html || ''), 'text/html'); } catch (e) { doc = null; }
+    if (doc) {
+      var scope = doc.querySelector('#manualArrangeCourseTable') || doc;
+      var cells = scope.querySelectorAll('td, th');
+      for (var i = 0; i < cells.length; i++) scan(cells[i].textContent);
+    }
+    if (!Object.keys(slots).length) {
+      var re = /第\s*([一二三四五六七八九十\d]{1,3})\s*节[\s\S]{0,80}?(\d{1,2}:\d{2})\s*[-~—–－至]\s*(\d{1,2}:\d{2})/g;
+      var m;
+      while ((m = re.exec(String(html || '')))) add(sectionNumber(m[1]), m[2], m[3]);
+    }
+    var out = [];
+    for (var p = 1; p <= 14; p++) if (slots[p]) out.push(slots[p]);
+    return out;
+  }
+
   function parseTaskActivities(html) {
     var source = String(html || '');
     var result = { courses: [], skipped: 0, totalWeeks: 0, startMonday: startMondayOf(source) };
@@ -578,6 +629,7 @@
         var parsed = parseSchedule(html);
         if (!parsed.courses.length) throw Object.assign(new Error('该学期没有排课'), { code: 'EMPTY' });
         var courses = dedupe(parsed.courses);
+        var sectionTimes = parseSectionTimes(html);
 
         var startMonday = parsed.startMonday || (term.startDate ? String(term.startDate).slice(0, 10) : null);
         var estimated = false;
@@ -598,12 +650,19 @@
         var payload = {
           term: { code: code, name: term.name, startMonday: startMonday, totalWeeks: totalWeeks },
           courses: courses,
+          sectionTimes: sectionTimes,
           skipped: parsed.skipped,
           source: 'tju',
         };
         if (estimated) payload.estimatedStart = true;
         if (parsed.nameDebug) payload.nameDebug = parsed.nameDebug;
-        if (parsed.diagnostic) payload.diagnostic = parsed.diagnostic;
+        if (parsed.diagnostic) {
+          payload.diagnostic = parsed.diagnostic;
+          payload.diagnostic.startMonday = startMonday;
+          payload.diagnostic.sectionTimes = sectionTimes.length
+            ? sectionTimes.map(function (s) { return s.section + ':' + s.start + '-' + s.end; }).join(' | ')
+            : '(未解析到)';
+        }
         post({ action: 'save', payload: payload });
       });
     }).catch(fail).then(function () {
@@ -611,10 +670,10 @@
     });
   }
 
-  window.__portalAdapter = { start: start, version: '1.4.0' };
+  window.__portalAdapter = { start: start, version: '1.5.0' };
   window.__tjuAdapter = window.__portalAdapter;
-  post({ action: 'ready', version: '1.4.0' });
+  post({ action: 'ready', version: '1.5.0' });
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { parseSemesterCalendar: parseSemesterCalendar, loadSemesterList: loadSemesterList, parseTaskActivities: parseTaskActivities, start: start };
+    module.exports = { parseSemesterCalendar: parseSemesterCalendar, loadSemesterList: loadSemesterList, parseTaskActivities: parseTaskActivities, parseSectionTimes: parseSectionTimes, start: start };
   }
 })();

@@ -4,12 +4,20 @@ import { getSemesterWeek, getTodayStr, getWeekday, getMondayOfWeek, formatDate, 
 import { WEEKDAY_NAMES, WEEKDAY_NAMES_SHORT, MAX_PERIOD, COURSE_COLORS } from '../config.js';
 import { getPeriodTimes, bulkImportCourses } from '../store.js';
 import { escapeHtml, showConfirm, showToast, Modal } from '../ui.js';
-import { createCourse, updateCourse, deleteCourse, createException, deleteException, createSemester } from '../api.js';
+import { createCourse, updateCourse, deleteCourse, createException, deleteException, createSemester, updatePeriodTimes } from '../api.js';
 import { parseTimetableFile } from '../import.js';
-import { isPortalAvailable, startPortalImport, prepareImport } from '../portal.js';
+import { isPortalAvailable, startPortalImport, prepareImport, mergeSectionTimes } from '../portal.js';
 import { ICON_UPLOAD, ICON_PLUS, ICON_BACK, ICON_CHEVRON } from '../icons.js';
 
 const PERIODS = Array.from({ length: MAX_PERIOD }, (_, i) => i + 1);
+
+// 课表块窄，长课名降一档字号，尽量完整显示
+function nameSizeClass(name) {
+  const len = [...String(name || '')].length;
+  if (len >= 15) return ' name-xs';
+  if (len >= 10) return ' name-sm';
+  return '';
+}
 
 let selectedSemesterId = null;
 let selectedWeek = null;
@@ -247,7 +255,8 @@ function renderGrid(data, weekDates, weekNum, today, sem) {
   for (let p = 1; p <= MAX_PERIOD; p++) {
     html += `<div class="grid-period-label">
       <span>${p}</span>
-      <span>${PT[p] ? PT[p].start : ''}</span>
+      <span class="pl-time">${PT[p] ? PT[p].start : ''}</span>
+      <span class="pl-time pl-end">${PT[p] ? PT[p].end : ''}</span>
     </div>`;
     for (let d = 0; d < 7; d++) {
       const isToday = weekDates[d] === today;
@@ -270,7 +279,7 @@ function renderGrid(data, weekDates, weekNum, today, sem) {
       block.style.setProperty('--course-color', course.color || '#2878D0');
       block.style.height = `calc(${span * 100}% + ${(span - 1) * 1}px - 4px)`;
       block.innerHTML = `
-        <span class="block-name">${escapeHtml(course.name)}</span>
+        <span class="block-name${nameSizeClass(course.name)}">${escapeHtml(course.name)}</span>
         ${course.location ? `<span class="block-location">${escapeHtml(course.location)}</span>` : ''}
         ${course.parity !== 'all' ? `<span class="block-parity">${course.parity === 'odd' ? '单' : '双'}</span>` : ''}
       `;
@@ -318,7 +327,7 @@ function renderTimetableTable(data, weekDates, weekNum, today, sem) {
 
   for (let p = 1; p <= MAX_PERIOD; p++) {
     html += `<tr class="tt-period-row">`;
-    html += `<td class="tt-td-time"><span class="tt-period-num">${p}</span><span class="tt-period-time">${PT[p] ? PT[p].start : ''}</span></td>`;
+    html += `<td class="tt-td-time"><span class="tt-period-num">${p}</span><span class="tt-period-time">${PT[p] ? PT[p].start : ''}</span><span class="tt-period-end">${PT[p] ? PT[p].end : ''}</span></td>`;
     for (let d = 0; d < 7; d++) {
       const isToday = weekDates[d] === today;
       html += `<td class="tt-cell ${isToday ? 'today-col' : ''}" data-day="${d}" data-period="${p}"></td>`;
@@ -341,7 +350,7 @@ function renderTimetableTable(data, weekDates, weekNum, today, sem) {
       block.className = 'tt-course';
       block.style.setProperty('--course-color', course.color || '#2878D0');
       block.innerHTML = `
-        <span class="tt-course-name">${escapeHtml(course.name)}</span>
+        <span class="tt-course-name${nameSizeClass(course.name)}">${escapeHtml(course.name)}</span>
         ${course.location ? `<span class="tt-course-loc">${escapeHtml(course.location)}</span>` : ''}
         ${course.parity !== 'all' ? `<span class="tt-course-parity">${course.parity === 'odd' ? '单' : '双'}</span>` : ''}
       `;
@@ -875,6 +884,10 @@ function openImportPreview(result, sem, data, opts = {}) {
     <div class="import-target">${targetLine}</div>
     ${newHint}
     ${warnings.length ? `<div class="import-warnings">${warnings.map(w => `<div>· ${escapeHtml(w)}</div>`).join('')}</div>` : ''}
+    ${result.canSyncPeriods ? `<label class="form-check import-sync-periods">
+      <input type="checkbox" id="import-sync-periods" checked>
+      <span>同时按教务作息更新作息表（${result.sectionTimes.slice(0, 3).map(s => `第${s.section}节 ${s.start}-${s.end}`).join('，')}${result.sectionTimes.length > 3 ? ' 等' : ''}）</span>
+    </label>` : ''}
     ${result.diagnostic ? `<div class="import-diag"><button type="button" id="import-copy-diag">复制原始课表数据</button><span>排错用，可粘贴给开发者</span></div>` : ''}
     <div class="import-preview-list">
       ${courses.map(c => `
@@ -898,6 +911,12 @@ function openImportPreview(result, sem, data, opts = {}) {
   const body = modal.getContent();
   const doImport = async (mode) => {
     try {
+      const syncPeriods = body.querySelector('#import-sync-periods');
+      if (syncPeriods && syncPeriods.checked) {
+        try {
+          await updatePeriodTimes(mergeSectionTimes(getPeriodTimes(), result.sectionTimes));
+        } catch { /* 作息写入失败不阻断课程导入 */ }
+      }
       let semesterId = sem.id;
       if (newSemester) {
         const created = await createSemester(newSemester);

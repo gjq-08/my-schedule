@@ -1381,3 +1381,19 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 7. **线上验证**：接口以 `versionCode=29` 请求返回 v4.21 更新，以 `versionCode=30` 请求返回 `{update:false}`；从返回的同域 HTTPS 地址实际下载 4,968,513 B，SHA-256 与 APK 一致。
 8. **待真机复验**：在已登录的天大教务页重新导入，确认各课程显示各自的星期、节次、教师、教室和周次，不再全部落入同一时间段。
 9. **GitHub Release**：已发布 `v4.21`，附件为 `my-schedule-v4.21.apk`；该附件与更新服务 APK 大小、SHA-256 一致，实际下载校验通过。
+
+## 81. v4.22 天大作息同步与课表/组件显示优化（2026-11-30）
+
+1. **现象**：天大导入后「生死教育：全周期生命体验」在课表和组件里显示 16:15 起，实际是 18:30 起；课表左侧只有每节开始时间；下一项组件不显示地点；今日概览项多时无法滑动，长课名在组件和主界面显示不全。
+2. **根因**：天大教务导入从不上报学校作息，本机作息是北航默认值或被手工填错（这台手机第 5 节起整体错一位，5=11:30、9=16:15）；下一项组件在窄高度下主动隐藏地点；今日概览是固定 5 行布局；组件与日视图标题为单行省略。
+3. **修复**：
+   - [tju.js](file:///C:/Users/admin/Desktop/某某的app/web/js/adapters/tju.js) 1.5.0：从课表页 `#manualArrangeCourseTable`（兜底整页文本）解析「第N节 HH:MM-HH:MM」，随 payload 上报 `sectionTimes`；诊断数据补充开学日与解析出的作息。
+   - [portal.js](file:///C:/Users/admin/Desktop/某某的app/web/js/portal.js)：新增 `normalizeSectionTimes` / `mergeSectionTimes`，对比本机作息并给出可同步标记；导入预览新增「同时按教务作息更新作息表」勾选框（默认勾选，教务未给出的节次保留原值）。
+   - 学期季节标签改为按名称（第一/第二/小学期）与开学月份判断，天大「第一学期」不再显示成「春季」。
+   - 课表左侧手机表格与桌面网格都显示每节开始、结束时间；长课名按字数降一档字号，日视图与首页时间线标题允许两行。
+   - 下一项组件地点始终显示：窄高度合并到时间行，高一点保持单独一行；标题按长度自动缩小（18→16→15sp）。
+   - 今日概览组件改为 ListView 集合（新增 `TodayWidgetService` 与 `widget_today_item.xml`），项多可上下滑动；每行显示起止时间、地点与最多两行标题，长标题自动缩字号。
+4. **回归**：`test-portal.mjs` 47/47（新增作息解析、合并、差异标记用例）；headless Edge 在 412px 与 1200px 宽度下验证站点、左侧起止时间、长课名与「第13周 · 秋季」；Gradle `assembleDebug` 通过。
+5. **构建核验**：`versionCode 31` / `versionName 4.22`；APK 内 `tju.js` 为 1.5.0、含 `parseSectionTimes`，`portal.js` 含 `mergeSectionTimes`；Manifest 已声明 `TodayWidgetService`（BIND_REMOTEVIEWS），布局含 `widget_today_item.xml`；签名仍为 `3ed6f40a…640be4`，可覆盖安装。
+6. **产物**：`我的日程-v4.22.apk` 4,970,706 B，SHA-256 `49f50f942ebfaaff52cd70817e951343c4c93852cc40f215dc5b5897a358fb4b`。
+7. **待真机复验**：在天大教务页重新导入并勾选同步作息，确认「生死教育」显示 18:30–20:05；桌面添加今日概览后确认项多可滑动、地点与长标题完整；下一项组件在窄尺寸下地点并到时间行。

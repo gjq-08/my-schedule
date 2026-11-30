@@ -183,6 +183,35 @@ function periodMismatch(periodTimes, sectionTimes) {
   return diff;
 }
 
+// 教务作息只收合法节次，按节次升序
+export function normalizeSectionTimes(sectionTimes) {
+  const out = [];
+  const seen = new Set();
+  for (const item of Array.isArray(sectionTimes) ? sectionTimes : []) {
+    const section = parseInt(item?.section, 10);
+    const start = String(item?.start || '');
+    const end = String(item?.end || '');
+    if (!(section >= 1 && section <= 14)) continue;
+    if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) continue;
+    if (start >= end || seen.has(section)) continue;
+    seen.add(section);
+    out.push({ section, start, end });
+  }
+  return out.sort((a, b) => a.section - b.section);
+}
+
+// 教务作息合并进本机作息：只覆盖教务给出的节次，其余保持原值
+export function mergeSectionTimes(base, slots) {
+  const merged = {};
+  for (let p = 1; p <= 14; p++) {
+    const slot = base?.[p];
+    if (!slot || !/^\d{2}:\d{2}$/.test(slot.start || '') || !/^\d{2}:\d{2}$/.test(slot.end || '')) continue;
+    merged[p] = { start: slot.start, end: slot.end };
+  }
+  for (const slot of normalizeSectionTimes(slots)) merged[slot.section] = { start: slot.start, end: slot.end };
+  return merged;
+}
+
 // 适配器结果 → 课程行 + 目标学期（已有学期或待建学期）
 export function prepareImport(payload, ctx = {}) {
   const semesters = ctx.semesters ?? getSemesters();
@@ -260,7 +289,12 @@ export function prepareImport(payload, ctx = {}) {
   const skipped = Number(payload?.skipped) || 0;
   if (skipped + bad > 0) warnings.push(`${skipped + bad} 条课程字段或节次不完整，已跳过`);
   if (outOfRange > 0) warnings.push(`${outOfRange} 个周次超出学期范围，已忽略`);
-  if (periodMismatch(periodTimes, payload?.sectionTimes) > 0) {
+  const sectionTimes = normalizeSectionTimes(payload?.sectionTimes);
+  const sectionDiff = periodMismatch(periodTimes, sectionTimes);
+  const canSyncPeriods = sectionTimes.length >= 3 && sectionDiff > 0;
+  if (canSyncPeriods) {
+    warnings.push('教务作息与本机不同，导入时可勾选同步作息表');
+  } else if (sectionDiff > 0) {
     warnings.push('教务作息与本机不同，课程时间按本机作息显示');
   }
   const debug = payload?.nameDebug;
@@ -281,6 +315,9 @@ export function prepareImport(payload, ctx = {}) {
       courses: rows,
       warnings,
       diagnostic: payload?.diagnostic || null,
+      sectionTimes,
+      sectionDiff,
+      canSyncPeriods,
     },
     target: sem ? { sem } : { spec },
   };

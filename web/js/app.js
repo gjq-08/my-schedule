@@ -1,6 +1,6 @@
 // app.js - SPA 主入口与路由
 import { fetchBootstrap, describeApiError } from './api.js';
-import { getSemesterWeek, getTodayStr, getHolidayName, formatDate, getWeekday, getMondayOfWeek } from './date.js';
+import { getSemesterWeek, getTodayStr, getHolidayName, formatDate, getWeekday, getMondayOfWeek, getTermSeasonLabel } from './date.js';
 import { WEEKDAY_NAMES } from './config.js';
 import { showToast, showErrorBanner, hideErrorBanner, showSkeleton, escapeHtml } from './ui.js';
 import { renderTimetablePage } from './pages/timetable.js';
@@ -115,7 +115,7 @@ function updateWeekInfo() {
   const weekInfo = document.getElementById('week-info');
   if (!weekInfo) return;
   if (semester && weekNum) {
-    const termName = semester.name.includes('秋') ? '秋季学期' : '春季学期';
+    const termName = getTermSeasonLabel(semester);
     weekInfo.textContent = `第${weekNum}周 · ${termName.replace('学期', '')}`;
     weekInfo.title = `${termName} · 第${weekNum}周 · ${WEEKDAY_NAMES[weekday - 1]}`;
   } else {

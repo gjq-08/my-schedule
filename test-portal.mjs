@@ -172,6 +172,51 @@ check('天大教师与教室不再串课',
   && tjuParsed?.courses?.some(c => c.name === '线性代数' && c.teacher === '王五' && c.position === '45楼B404'));
 check('天大周次按位图解析', eq(tjuParsed?.courses?.find(c => c.name === '大学物理')?.weeks || [], [5, 7, 9, 11, 13, 15, 17, 19]));
 check('天大学期周数取实际最大周次', tjuParsed?.totalWeeks === 19);
+
+// --- TJU section times & sync ---
+const sectionHtml = `<table id="manualArrangeCourseTable"><tbody>` +
+  '<tr><td>第1节<br>08:30-09:15</td><td>第2节<br>09:20-10:05</td><td>第5节 13:30-14:15</td></tr>' +
+  '<tr><td>第9节<br>18:30-19:15</td><td>第10节<br>19:20-20:05</td></tr>' +
+  '</tbody></table>';
+const sectionSlots = tju.parseSectionTimes?.(sectionHtml) || [];
+check('天大作息解析出节次时间', sectionSlots.length === 5
+  && sectionSlots[0].section === 1 && sectionSlots[0].start === '08:30' && sectionSlots[0].end === '09:15');
+check('天大作息按节次排序且保留第5/9/10节',
+  sectionSlots.map(s => s.section).join(',') === '1,2,5,9,10'
+  && sectionSlots.some(s => s.section === 9 && s.start === '18:30' && s.end === '19:15'));
+check('天大作息无可用表格时返回空', (tju.parseSectionTimes?.('<div>没有时间</div>') || []).length === 0);
+
+const mergedSlots = s.mergeSectionTimes({ 1: { start: '08:00', end: '08:45' }, 2: { start: '08:50', end: '09:35' } },
+  [{ section: 1, start: '08:30', end: '09:15' }]);
+check('合并作息只覆盖教务给出的节次',
+  mergedSlots[1].start === '08:30' && mergedSlots[1].end === '09:15' && mergedSlots[2].start === '08:50');
+
+const p7 = s.prepareImport({
+  term: { code: '2026-2027-1', name: '2026-2027学年第一学期', startMonday: '2026-09-07', totalWeeks: 18 },
+  courses: [{ name: '生死教育', day: 1, startSection: 9, endSection: 10, weeks: [1, 2] }],
+  sectionTimes: [
+    { section: 1, start: '08:30', end: '09:15' },
+    { section: 2, start: '09:20', end: '10:05' },
+    { section: 9, start: '18:30', end: '19:15' },
+  ],
+  source: 'tju',
+}, { semesters: sems, periodTimes });
+check('教务作息与本机不同时可勾选同步',
+  p7.result.canSyncPeriods === true && p7.result.sectionTimes.length === 3
+  && p7.result.sectionTimes[2].section === 9);
+check('同步提示进入 warnings', p7.result.warnings.some(w => w.includes('作息')));
+
+const p8 = s.prepareImport({
+  term: { code: '2026-2027-1', name: '2026-2027学年第一学期', startMonday: '2026-09-07', totalWeeks: 18 },
+  courses: [{ name: '生死教育', day: 1, startSection: 1, endSection: 2, weeks: [1, 2] }],
+  sectionTimes: [
+    { section: 1, start: '08:00', end: '08:45' },
+    { section: 2, start: '08:50', end: '09:35' },
+    { section: 3, start: '09:50', end: '10:35' },
+  ],
+  source: 'tju',
+}, { semesters: sems, periodTimes: { ...periodTimes, 3: { start: '09:50', end: '10:35' } } });
+check('作息一致时不出现同步选项', p8.result.canSyncPeriods === false);
 const bridgeMessages = [];
 window.__portalNative = { postMessage: json => bridgeMessages.push(JSON.parse(json)) };
 const indexMock = '<script>bg.form.addInput(form,"ids","123456");</script>';

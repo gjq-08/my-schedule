@@ -30,6 +30,18 @@ export function getMondayOfWeek(d) {
   return result;
 }
 
+// 学期季节标签：优先看名称，名称不含季节时按开学月份判断（8 月至次年 1 月为秋季）
+export function getTermSeasonLabel(sem) {
+  if (!sem) return '';
+  const name = String(sem.name || '');
+  if (/小学期|夏|暑/.test(name)) return '小学期';
+  if (/第二|春/.test(name)) return '春季学期';
+  if (/第一|秋/.test(name)) return '秋季学期';
+  const month = Number(String(sem.start_monday || '').slice(5, 7));
+  if (!month) return '';
+  return (month >= 8 || month <= 1) ? '秋季学期' : '春季学期';
+}
+
 // 查找给定日期所属学期及周次
 export function getSemesterWeek(dateStr) {
   const d = typeof dateStr === 'string' ? parseDate(dateStr) : dateStr;

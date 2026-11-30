@@ -1,6 +1,6 @@
 // pages/home.js - 首页（只读派生视图）
 import { switchTab } from '../app.js';
-import { getSemesterWeek, getTodayStr, getHolidayName, formatDate, getWeekday, getDayCourses, parseDate } from '../date.js';
+import { getSemesterWeek, getTodayStr, getHolidayName, formatDate, getWeekday, getDayCourses, parseDate, getTermSeasonLabel } from '../date.js';
 import { WEEKDAY_NAMES } from '../config.js';
 import { escapeHtml } from '../ui.js';
 import { loadTodos, isTodoCompleted } from './todos.js';
@@ -38,7 +38,7 @@ export function renderHomePage(container, data) {
   const weekday = getWeekday(todayDate);
   const holiday = getHolidayName(today);
 
-  const termName = semester ? (semester.name.includes('秋') ? '秋季学期' : '春季学期') : null;
+  const termName = semester ? getTermSeasonLabel(semester) : null;
 
   container.innerHTML = `
     <div class="home-header">

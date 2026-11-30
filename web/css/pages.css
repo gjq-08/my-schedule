@@ -365,8 +365,10 @@
   font-weight: 600;
   color: var(--ink-900);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.35;
 }
 .tl-meta {
   display: flex;
@@ -671,8 +673,10 @@
   font-weight: 600;
   color: var(--ink-900);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.35;
 }
 .dc-meta {
   display: flex;
@@ -708,7 +712,7 @@
 /* 周网格（桌面） */
 .timetable-grid {
   display: none;
-  grid-template-columns: 46px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 54px repeat(7, minmax(0, 1fr));
   border-radius: var(--r-3);
   overflow: hidden;
   background: var(--surface);
@@ -756,6 +760,8 @@
   font-variant-numeric: tabular-nums;
 }
 .grid-period-label span:last-child { font-size: 9px; font-weight: 500; color: var(--ink-400); }
+.grid-period-label .pl-time { font-size: 9px; font-weight: 500; color: var(--ink-400); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.grid-period-label .pl-end { font-size: 8.5px; color: var(--ink-300, var(--ink-400)); }
 .grid-cell {
   position: relative;
   min-height: 42px;
@@ -791,6 +797,8 @@
   color: var(--ink-900);
   word-break: break-all;
 }
+.course-block .block-name.name-sm { font-size: 9px; }
+.course-block .block-name.name-xs { font-size: 8.5px; }
 .course-block .block-location { font-size: 9px; color: var(--ink-500); line-height: 1.3; }
 .course-block .block-parity {
   position: absolute;
@@ -857,7 +865,7 @@
   text-align: center;
   padding: 6px 2px;
 }
-.tt-th-time { width: 42px; min-width: 42px; }
+.tt-th-time { width: 50px; min-width: 50px; }
 .tt-th-day.today { background: var(--blue-100); color: var(--blue-700); }
 .tt-day-name { display: block; font-size: var(--fs-2xs); font-weight: 700; }
 .tt-day-date { display: block; font-size: 9px; color: var(--ink-400); }
@@ -873,7 +881,8 @@
 }
 .tt-td-time { background: var(--canvas); text-align: center; padding: 4px 2px; font-family: var(--font-head); }
 .tt-period-num { display: block; font-size: 10px; font-weight: 700; color: var(--ink-700); }
-.tt-period-time { display: block; font-size: 8px; color: var(--ink-400); }
+.tt-period-time { display: block; font-size: 8px; color: var(--ink-400); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.tt-period-end { display: block; font-size: 8px; color: var(--ink-400); line-height: 1.25; font-variant-numeric: tabular-nums; }
 .tt-cell { position: relative; min-height: 36px; padding: 2px; }
 .tt-cell.today-col { background: var(--blue-50); }
 .tt-course {
@@ -896,6 +905,8 @@
 }
 .tt-course:active { filter: brightness(0.93); }
 .tt-course-name { font-size: 9.5px; font-weight: 700; line-height: 1.3; word-break: break-all; }
+.tt-course-name.name-sm { font-size: 9px; }
+.tt-course-name.name-xs { font-size: 8.5px; }
 .tt-course-loc { font-size: 8.5px; color: var(--ink-500); }
 .tt-course-parity {
   position: absolute;
@@ -1819,6 +1830,18 @@
   line-height: 1.55;
   color: var(--yellow-text);
 }
+.import-sync-periods {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+  color: var(--ink-600);
+}
+.import-sync-periods input { flex: none; }
+.import-sync-periods span { min-width: 0; }
 .import-diag {
   display: flex;
   align-items: center;
