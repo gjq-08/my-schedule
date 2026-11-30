@@ -50,6 +50,10 @@
   --blue-100: #DCEEFF;
   --blue-50: #F0F7FF;
 
+  /* 实底按压色：主题可覆盖，避免组件里写死色值 */
+  --primary-press: #1A5396;
+  --danger-press: #A6392E;
+
   /* 表面 */
   --surface: #FFFFFF;
   --canvas: #F3F7FC;

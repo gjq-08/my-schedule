@@ -20,10 +20,13 @@ import {
   channelMuteReason,
   openAppSettings,
 } from '../native-notify.js';
-import { ICON_BELL, ICON_CALENDAR, ICON_CLOCK, ICON_ARCHIVE, ICON_WIDGETS, ICON_DOWNLOAD, ICON_LINK, ICON_CHEVRON, ICON_SUN, ICON_TAG } from '../icons.js';
+import { ICON_BELL, ICON_CALENDAR, ICON_CLOCK, ICON_ARCHIVE, ICON_WIDGETS, ICON_DOWNLOAD, ICON_LINK, ICON_CHEVRON, ICON_SUN, ICON_TAG, ICON_PALETTE, ICON_CHECK } from '../icons.js';
 import { checkForUpdates, getCurrentVersion, isUpdateNative } from '../update.js';
+import { THEMES } from '../themes.js';
+import { applyTheme, currentThemeId } from '../theme.js';
 
 const SETTINGS_MODULES = [
+  { key: 'appearance', group: '外观', title: '主题风格', desc: '界面配色与整体风格', icon: ICON_PALETTE },
   { key: 'semesters', group: '学习安排', title: '学期管理', desc: '课程按哪个学期、第几周显示', icon: ICON_CALENDAR },
   { key: 'periods', group: '学习安排', title: '作息时间表', desc: '课表时间轴与当前课程判断', icon: ICON_CLOCK },
   { key: 'holidays', group: '学习安排', title: '节假日', desc: '停课日与首页假期提示', icon: ICON_SUN },
@@ -101,6 +104,7 @@ export async function openSettingsModal(data) {
   body.classList.add('settings-modal-body');
   const host = body.querySelector('.settings-host');
   const renderers = {
+    appearance: renderAppearance,
     semesters: renderSemesters,
     periods: renderPeriods,
     holidays: renderHolidays,
@@ -136,6 +140,43 @@ export async function openSettingsModal(data) {
     animate(page, dir);
     body.scrollTop = 0;
     renderers[key](page);
+  }
+
+  // ===== 主题风格 =====
+  function renderAppearance(page) {
+    const active = currentThemeId();
+    page.innerHTML = `
+      <div class="settings-section">
+        ${settingsGuide('主题怎么切换', '点选后立即生效，并会记住选择；重启 App 后仍然保留。', [
+          '「活力晴空蓝」是默认主题，界面与之前完全一致。',
+          '「柔和工具风」以深海青为主色，用薄荷、杏色等柔和色区分状态。',
+          '主题只改变配色与质感，不会影响课表、待办和倒计日里的数据。',
+        ])}
+      </div>
+      <div class="settings-section">
+        <div class="section-title">界面主题</div>
+        <div class="theme-list">
+          ${THEMES.map(t => `
+            <button type="button" class="theme-option${t.id === active ? ' is-selected' : ''}" data-theme-id="${t.id}">
+              <span class="theme-swatches">${t.swatches.map(c => `<span class="theme-swatch" style="background:${c}"></span>`).join('')}</span>
+              <span class="theme-option-text">
+                <span class="theme-option-name">${escapeHtml(t.name)}</span>
+                <span class="theme-option-desc">${escapeHtml(t.desc)}</span>
+              </span>
+              <span class="theme-option-check">${t.id === active ? ICON_CHECK : ''}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    page.querySelectorAll('[data-theme-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.themeId === currentThemeId()) return;
+        const theme = applyTheme(btn.dataset.themeId);
+        renderAppearance(page);
+        showToast(`已切换为「${theme.name}」`, 'success');
+      });
+    });
   }
 
   // ===== 学期管理 =====

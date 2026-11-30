@@ -29,6 +29,7 @@ export const ICON_LIST = svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6
 export const ICON_LINK = svg('<path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1.3 1.3"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.3-1.3"/>');
 export const ICON_SUN = svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>');
 export const ICON_TAG = svg('<path d="M4 4h7.2l8.8 8.8-7.2 7.2L4 11.2V4z"/><circle cx="8.5" cy="8.5" r="1.4"/>');
+export const ICON_PALETTE = svg('<path d="M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3.1 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3z"/><circle cx="7.5" cy="10" r="1.1"/><circle cx="10.5" cy="6.8" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/>');
 
 // 顶栏品牌标记：极简几何，与角色「小飞」区分，避免每页都出现卡通形象
 export const LOGO_MARK = `<svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">

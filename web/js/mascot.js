@@ -1,9 +1,9 @@
 // mascot.js - 原创角色「小飞」：蓝白折纸飞机，内联 SVG，无外部资源
 // 只出现在：开屏、首页页眉、空状态、成功 toast
-const INK = '#253247';
-const BLUE = '#2878D0';
-const FOLD = '#DCEEFF';
-const NOSE = '#FFC857';
+const INK = 'var(--ink-900)';
+const BLUE = 'var(--blue-600)';
+const FOLD = 'var(--blue-100)';
+const NOSE = 'var(--yellow)';
 
 function wrap(inner, viewBox = '0 0 96 96', cls = 'mascot') {
   return `<svg class="${cls}" viewBox="${viewBox}" fill="none" role="img" aria-hidden="true">${inner}</svg>`;
@@ -12,7 +12,7 @@ function wrap(inner, viewBox = '0 0 96 96', cls = 'mascot') {
 const PLANE = `
   <path d="M8 45 L86 15 L64 80 L43 57 Z" fill="${FOLD}" stroke="${BLUE}" stroke-width="2.4" stroke-linejoin="round"/>
   <path d="M43 57 L86 15" stroke="${BLUE}" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M43 57 L43 73 L53 63" fill="#FFFFFF" stroke="${BLUE}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M43 57 L43 73 L53 63" fill="var(--surface)" stroke="${BLUE}" stroke-width="2.2" stroke-linejoin="round"/>
   <path d="M86 15 L70 33 L80 36 Z" fill="${NOSE}" stroke="${BLUE}" stroke-width="1.8" stroke-linejoin="round"/>
   <circle cx="53" cy="44" r="2.6" fill="${INK}"/>
   <circle cx="63" cy="39" r="2.6" fill="${INK}"/>
@@ -30,8 +30,8 @@ export const MASCOT_GLIDE = wrap(`${TRAIL}${PLANE}`, '0 0 96 96', 'mascot mascot
 // 趴在纸边：空状态
 export const MASCOT_PEEK = wrap(`
   <g transform="rotate(-4 48 40)">${PLANE}</g>
-  <path d="M10 80 H86" stroke="#CFDEED" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M32 80 v6 M66 80 v6" stroke="#BFDCFA" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M10 80 H86" stroke="var(--line-2)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M32 80 v6 M66 80 v6" stroke="var(--blue-200)" stroke-width="2.2" stroke-linecap="round"/>
 `, '0 0 96 96', 'mascot mascot-lg');
 
 // 成功 toast 里的小尺寸标记

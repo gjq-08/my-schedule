@@ -6,10 +6,19 @@
   <meta name="theme-color" content="#F3F7FC">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>我的日程</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('uiTheme');
+        if (t && t !== 'qingkong') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages.css">
   <link rel="stylesheet" href="css/splash.css">
+  <link rel="stylesheet" href="css/themes.css">
 </head>
 <body>
   <div id="app">

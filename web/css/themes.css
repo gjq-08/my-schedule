@@ -1,0 +1,96 @@
+/* =========================================================
+   主题层：仅在 <html data-theme="..."> 时覆盖 token
+   默认主题（活力晴空蓝）不设属性，:root 保持原样
+   ========================================================= */
+
+/* ---------- 柔和工具风 · Soft Utility ----------
+   来源：StyleKit「Soft Utility」(MIT)
+   https://www.stylekit.top/styles/soft-utility
+   适配：保留 App 的卡片层级与信息密度，收紧 StyleKit 的桌面版间距 */
+html[data-theme="soft-utility"] {
+  /* 文字：冷青墨色，ink-400 压深以保证 11–12px 灰字在薄荷底上过 4.5:1 */
+  --ink-900: #203B40;
+  --ink-700: #2C4A50;
+  --ink-500: #4A666C;
+  --ink-400: #5C757B;
+  --ink-300: #9BB0B4;
+  --ink-600: var(--ink-500);
+
+  /* 深海青族：600 作实底，700 作文字青与按压态，500 只作图形 */
+  --blue-700: #234B52;
+  --blue-600: #2D5B63;
+  --blue-500: #3E7680;
+  --blue-400: #6C9CA2;
+  --blue-300: #9CC0C1;
+  --blue-200: #C6DEDA;
+  --blue-100: #E2EEEA;
+  --blue-50: #EEF5F2;
+
+  /* 表面：页面偏薄荷白，卡片纯白，靠细描边与轻投影分层 */
+  --surface: #FFFFFF;
+  --canvas: #F4F8F6;
+  --canvas-2: #E9F0ED;
+  --line: #DDE8E3;
+  --line-2: #C9DBD4;
+
+  /* 状态色：薄荷=完成，杏色=提醒，腮红=个人，淡蓝=信息 */
+  --green: #7CC4B4;
+  --green-text: #266B5E;
+  --green-soft: #E4F2EE;
+  --yellow: #F3C98B;
+  --yellow-text: #7A5212;
+  --yellow-soft: #FDF2DF;
+  --coral: #D69188;
+  --coral-text: #8A3A31;
+  --coral-strong: #A9483E;
+  --coral-soft: #F8E9E5;
+  --purple: #9DB4E0;
+  --purple-text: #3B568A;
+
+  /* 实底按压色 */
+  --primary-press: #234B52;
+  --danger-press: #8F3B31;
+
+  /* 圆角：12–16 档，控制在大圆角与尖锐之间 */
+  --r-1: 6px;
+  --r-2: 12px;
+  --r-3: 14px;
+  --r-4: 16px;
+
+  /* 投影：卡片用 1px 环替代边框，按钮保留一层青色柔光 */
+  --elev-1: 0 0 0 1px rgba(45, 91, 99, 0.07), 0 1px 2px rgba(32, 59, 64, 0.04);
+  --elev-2: 0 4px 14px rgba(45, 91, 99, 0.12);
+  --elev-3: 0 10px 24px rgba(32, 59, 64, 0.16);
+  --shadow-sheet: 0 -12px 40px rgba(32, 59, 64, 0.12);
+
+  /* 动效：只做颜色与轻微缩放，不做弹跳 */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 0.12s;
+  --dur-2: 0.18s;
+  --dur-3: 0.2s;
+}
+
+html[data-theme="soft-utility"] h1,
+html[data-theme="soft-utility"] h2,
+html[data-theme="soft-utility"] h3,
+html[data-theme="soft-utility"] h4 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+html[data-theme="soft-utility"] .btn-primary,
+html[data-theme="soft-utility"] .fab {
+  box-shadow: 0 6px 16px rgba(45, 91, 99, 0.20);
+}
+
+html[data-theme="soft-utility"] .btn-primary:active:not(:disabled) {
+  box-shadow: none;
+  transform: scale(0.98);
+}
+
+html[data-theme="soft-utility"] .form-input:focus,
+html[data-theme="soft-utility"] .form-select:focus,
+html[data-theme="soft-utility"] .form-textarea:focus {
+  border-color: var(--blue-600);
+  box-shadow: 0 0 0 4px rgba(169, 216, 204, 0.5);
+}

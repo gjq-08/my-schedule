@@ -16,6 +16,7 @@ import { importOnFirstRun, importFromSnapshot } from './first-run.js';
 import { maybeSplash } from './splash.js';
 import { checkForUpdates } from './update.js';
 import { LOGO_MARK } from './icons.js';
+import { initTheme } from './theme.js';
 
 // Global state
 const state = {
@@ -223,6 +224,8 @@ async function bootReminders() {
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+
   const mark = document.getElementById('brand-mark');
   if (mark) mark.outerHTML = LOGO_MARK;
 

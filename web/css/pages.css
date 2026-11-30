@@ -1696,6 +1696,47 @@
 }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .settings-full-btn { width: 100%; margin-top: 12px; }
+
+/* ---------- 主题选择 ---------- */
+.theme-list { display: flex; flex-direction: column; gap: 10px; }
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  text-align: left;
+  transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+.theme-option:hover { background: var(--blue-50); }
+.theme-option:active { transform: scale(0.995); }
+.theme-option.is-selected {
+  border-color: var(--blue-600);
+  box-shadow: 0 0 0 3px var(--blue-100);
+}
+.theme-swatches { display: grid; grid-template-columns: repeat(2, 18px); gap: 3px; flex-shrink: 0; }
+.theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid rgba(37, 50, 71, 0.08);
+}
+.theme-option-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.theme-option-name { font-size: var(--fs-md); font-weight: 600; color: var(--ink-900); }
+.theme-option-desc { font-size: var(--fs-2xs); color: var(--ink-400); line-height: 1.4; }
+.theme-option-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--blue-600);
+}
+.theme-option-check svg { width: 18px; height: 18px; }
 .settings-period-footer {
   display: flex;
   align-items: center;
