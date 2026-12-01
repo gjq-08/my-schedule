@@ -1084,3 +1084,404 @@ html[data-theme="neo-brutalist"] .toast {
   box-shadow: 4px 4px 0 var(--ink-900);
   font-weight: 700;
 }
+
+/* =========================================================
+   v4.25 独立 UI 语言
+   只改视觉层：导航、页头、卡片结构、列表、表格与设置
+   默认主题（活力晴空蓝）不受影响
+   ========================================================= */
+
+/* ---------- 柔和工作台 · Soft Utility ---------- */
+html[data-theme="soft-utility"] #top-bar {
+  height: calc(60px + env(safe-area-inset-top, 0px));
+  border-bottom: 1px solid var(--line);
+}
+html[data-theme="soft-utility"] .brand-mark {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 8px;
+  background: var(--blue-100);
+  color: var(--blue-700);
+}
+html[data-theme="soft-utility"] .app-title { font-size: 17px; font-weight: 600; }
+html[data-theme="soft-utility"] #week-info {
+  background: transparent;
+  border: 1px solid rgba(45, 91, 99, 0.2);
+  color: var(--ink-500);
+}
+html[data-theme="soft-utility"] #settings-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(45, 91, 99, 0.18);
+  border-radius: 10px;
+  background: var(--surface);
+}
+html[data-theme="soft-utility"] #bottom-tabs { background: var(--surface); }
+html[data-theme="soft-utility"] .btab { font-weight: 600; }
+html[data-theme="soft-utility"] .btab-icon { width: 46px; border-radius: 999px; }
+
+html[data-theme="soft-utility"] .page-header {
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+html[data-theme="soft-utility"] .page-title { font-size: 24px; font-weight: 600; }
+html[data-theme="soft-utility"] .page-meta {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--canvas-2);
+  color: var(--ink-500);
+}
+
+html[data-theme="soft-utility"] .home-header { align-items: center; }
+html[data-theme="soft-utility"] .home-greeting { font-weight: 600; color: var(--blue-700); letter-spacing: 0.04em; }
+html[data-theme="soft-utility"] .today-date { font-size: 30px; font-weight: 600; }
+html[data-theme="soft-utility"] .home-mascot { width: 72px; }
+
+html[data-theme="soft-utility"] .home-card .section-head,
+html[data-theme="soft-utility"] .settings-page .section-title {
+  padding-left: 12px;
+  border-left: 4px solid var(--blue-500);
+}
+html[data-theme="soft-utility"] .home-card .section-title { font-size: 17px; }
+html[data-theme="soft-utility"] .tl-start {
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--blue-100);
+  color: var(--blue-700);
+}
+html[data-theme="soft-utility"] .next-upcoming-card { border-left-width: 6px; }
+
+html[data-theme="soft-utility"] .todo-summary {
+  padding: 10px 14px;
+  border: 1px solid rgba(45, 91, 99, 0.15);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+html[data-theme="soft-utility"] .todo-summary-text strong { font-size: 26px; color: var(--blue-700); }
+html[data-theme="soft-utility"] .seg {
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--canvas);
+}
+html[data-theme="soft-utility"] .seg-item { border-radius: 999px; }
+html[data-theme="soft-utility"] .todo-group-name {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+}
+html[data-theme="soft-utility"] .todo-group-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--blue-100);
+  color: var(--blue-700);
+}
+html[data-theme="soft-utility"] #todos-list {
+  padding: 6px 16px;
+  border: 1px solid rgba(45, 91, 99, 0.15);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+
+html[data-theme="soft-utility"] .activity-group {
+  padding: 8px 16px;
+  border: 1px solid rgba(45, 91, 99, 0.15);
+  border-radius: var(--r-3);
+  background: var(--surface);
+}
+html[data-theme="soft-utility"] .filter-tabs {
+  padding: 4px;
+  border: 1px solid rgba(45, 91, 99, 0.15);
+  border-radius: 999px;
+  background: var(--surface);
+}
+html[data-theme="soft-utility"] .filter-tab { border-radius: 999px; }
+html[data-theme="soft-utility"] .filter-tab.active {
+  border-bottom-color: transparent;
+  background: var(--blue-100);
+}
+html[data-theme="soft-utility"] .cd-feature {
+  border-left: 6px solid var(--blue-500);
+  background: var(--blue-50);
+  box-shadow: none;
+}
+html[data-theme="soft-utility"] .timetable-grid { border: 1px solid rgba(45, 91, 99, 0.15); box-shadow: none; }
+html[data-theme="soft-utility"] .grid-header { background: var(--blue-50); }
+html[data-theme="soft-utility"] .course-block { border-radius: 8px; }
+html[data-theme="soft-utility"] .settings-entry-icon { width: 40px; height: 40px; border-radius: 12px; }
+
+/* ---------- 漫画分镜 · Comic Style ---------- */
+html[data-theme="comic-style"] .app-title { font-size: 24px; text-transform: uppercase; }
+html[data-theme="comic-style"] .brand-mark { width: 30px; height: 30px; }
+html[data-theme="comic-style"] #settings-btn {
+  border: 3px solid var(--ink-900);
+  background: var(--surface);
+  box-shadow: 2px 2px 0 var(--ink-900);
+}
+html[data-theme="comic-style"] #week-info { transform: rotate(-1.5deg); }
+html[data-theme="comic-style"] .btab + .btab { border-left: 3px solid var(--ink-900); }
+html[data-theme="comic-style"] .btab { font-weight: 700; letter-spacing: 0.04em; }
+html[data-theme="comic-style"] .btab.active { background: var(--yellow); color: var(--ink-900); }
+html[data-theme="comic-style"] .btab.active .btab-icon { background: transparent; box-shadow: none; }
+
+html[data-theme="comic-style"] .page-header { padding-bottom: 10px; border-bottom: 4px solid var(--ink-900); }
+html[data-theme="comic-style"] .page-title { font-size: 40px; }
+
+html[data-theme="comic-style"] .home-header {
+  position: relative;
+  padding: 14px;
+  border: 4px solid var(--ink-900);
+  background: var(--surface);
+  box-shadow: 6px 6px 0 var(--ink-900);
+  transform: rotate(-0.6deg);
+}
+html[data-theme="comic-style"] .home-greeting {
+  display: inline-block;
+  padding: 1px 8px;
+  background: var(--ink-900);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+html[data-theme="comic-style"] .today-date { text-shadow: 3px 3px 0 var(--coral); }
+html[data-theme="comic-style"] .home-mascot {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  width: 78px;
+}
+html[data-theme="comic-style"] .home-card .section-head {
+  margin: -20px -20px 12px;
+  padding: 8px 16px;
+  background: var(--ink-900);
+  border-bottom: 4px solid var(--ink-900);
+}
+html[data-theme="comic-style"] .home-card .section-title { color: #fff; font-size: 20px; }
+html[data-theme="comic-style"] .home-card .section-sub { color: #fff; }
+html[data-theme="comic-style"] .home-card .mini-more { color: var(--yellow); }
+html[data-theme="comic-style"] .tl-start {
+  display: inline-block;
+  padding: 0 4px;
+  background: var(--ink-900);
+  color: #fff;
+}
+html[data-theme="comic-style"] .todo-group-header {
+  padding: 6px 10px;
+  background: var(--ink-900);
+  transform: rotate(-0.6deg);
+}
+html[data-theme="comic-style"] .todo-group-name,
+html[data-theme="comic-style"] .todo-group-count { color: #fff; }
+html[data-theme="comic-style"] .day-head {
+  padding: 6px 10px;
+  background: var(--ink-900);
+  transform: rotate(-0.5deg);
+}
+html[data-theme="comic-style"] .day-head-main,
+html[data-theme="comic-style"] .day-head .date-badge { color: #fff; }
+html[data-theme="comic-style"] .grid-header,
+html[data-theme="comic-style"] .tt-th-time,
+html[data-theme="comic-style"] .tt-th-day { background: var(--ink-900); color: #fff; }
+html[data-theme="comic-style"] .grid-header.today,
+html[data-theme="comic-style"] .tt-th-day.today { background: var(--yellow); color: var(--ink-900); }
+html[data-theme="comic-style"] .tt-th-day.today .tt-day-date { color: var(--ink-900); }
+html[data-theme="comic-style"] .cd-feature {
+  transform: rotate(-0.6deg);
+  background-image: radial-gradient(rgba(26, 26, 26, 0.08) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+html[data-theme="comic-style"] .cd-feature-title { font-size: 26px; }
+html[data-theme="comic-style"] .settings-group-label {
+  display: inline-block;
+  padding: 3px 10px;
+  background: var(--ink-900);
+  color: #fff;
+  transform: rotate(-1deg);
+}
+html[data-theme="comic-style"] .settings-entry-icon {
+  border: 2px solid var(--ink-900);
+  background: var(--yellow);
+  box-shadow: 2px 2px 0 var(--ink-900);
+}
+
+/* ---------- 浮层工作台 · Liquid Glass ---------- */
+html[data-theme="liquid-glass"] #top-bar {
+  height: 52px;
+  margin: calc(8px + env(safe-area-inset-top, 0px)) 10px 0;
+  padding: 0 16px;
+  padding-top: 0;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 8px 24px rgba(19, 37, 41, 0.10);
+}
+html[data-theme="liquid-glass"] #page-content { padding: 20px 18px 30px; }
+html[data-theme="liquid-glass"] #settings-btn { border-radius: 999px; }
+html[data-theme="liquid-glass"] .home-header { padding: 2px 2px 6px; align-items: center; }
+html[data-theme="liquid-glass"] .home-greeting {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+html[data-theme="liquid-glass"] .today-date { font-weight: 500; font-size: 40px; letter-spacing: -0.035em; }
+html[data-theme="liquid-glass"] .home-mascot { width: 76px; opacity: 0.92; }
+html[data-theme="liquid-glass"] .home-card .section-head {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(32, 41, 41, 0.08);
+}
+html[data-theme="liquid-glass"] .home-card .section-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-500);
+}
+html[data-theme="liquid-glass"] .next-upcoming-card { border-left-width: 3px; }
+html[data-theme="liquid-glass"] .tl-item + .tl-item { border-top: 1px solid rgba(32, 41, 41, 0.08); }
+html[data-theme="liquid-glass"] #todos-list {
+  padding: 4px 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+html[data-theme="liquid-glass"] .todo-group-header { padding: 12px 0 6px; }
+html[data-theme="liquid-glass"] .todo-row { padding: 14px 0; }
+html[data-theme="liquid-glass"] .activity-group {
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+html[data-theme="liquid-glass"] .filter-tabs { border: 0; background: transparent; }
+html[data-theme="liquid-glass"] .filter-tab.active {
+  padding: 6px 12px;
+  border-bottom-color: transparent;
+  border-radius: 999px;
+  background: rgba(239, 245, 242, 0.9);
+}
+html[data-theme="liquid-glass"] .cd-feature { padding: 24px; box-shadow: var(--elev-1); }
+html[data-theme="liquid-glass"] .cd-row { padding: 16px 2px; }
+html[data-theme="liquid-glass"] .timetable-grid { border: 0; box-shadow: var(--elev-1); }
+html[data-theme="liquid-glass"] .grid-header,
+html[data-theme="liquid-glass"] .tt-th-time,
+html[data-theme="liquid-glass"] .tt-th-day { background: rgba(239, 245, 242, 0.85); }
+html[data-theme="liquid-glass"] .course-block { border-radius: 14px; border-left-width: 3px; }
+html[data-theme="liquid-glass"] .settings-group-label { font-size: 11px; letter-spacing: 0.08em; color: var(--ink-400); }
+html[data-theme="liquid-glass"] .settings-card,
+html[data-theme="liquid-glass"] .settings-details,
+html[data-theme="liquid-glass"] .settings-page .settings-section {
+  border: 0;
+  border-radius: 24px;
+  box-shadow: var(--elev-1);
+}
+html[data-theme="liquid-glass"] .settings-entry-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: rgba(228, 239, 235, 0.85);
+}
+
+/* ---------- 海报硬边 · Neo-Brutalist ---------- */
+html[data-theme="neo-brutalist"] #top-bar {
+  background: var(--ink-900);
+  border-bottom: 4px solid var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .app-title { color: #fff; font-weight: 900; }
+html[data-theme="neo-brutalist"] .brand-mark { color: var(--yellow); }
+html[data-theme="neo-brutalist"] #settings-btn { color: #fff; }
+html[data-theme="neo-brutalist"] #settings-btn:hover { background: var(--yellow); color: var(--ink-900); }
+html[data-theme="neo-brutalist"] #week-info { transform: rotate(-1deg); }
+html[data-theme="neo-brutalist"] #bottom-tabs { background: var(--ink-900); }
+html[data-theme="neo-brutalist"] .btab { color: #fff; font-weight: 700; letter-spacing: 0.08em; }
+html[data-theme="neo-brutalist"] .btab + .btab { border-left: 2px solid #fff; }
+html[data-theme="neo-brutalist"] .btab.active { background: var(--yellow); color: var(--ink-900); }
+html[data-theme="neo-brutalist"] .btab.active .btab-icon {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="neo-brutalist"] .page-header { padding-bottom: 12px; border-bottom: 4px solid var(--ink-900); }
+html[data-theme="neo-brutalist"] .page-title { font-size: 48px; }
+
+html[data-theme="neo-brutalist"] .home-day.home-card {
+  background: var(--ink-900);
+  color: #fff;
+  box-shadow: 8px 8px 0 var(--blue-600);
+}
+html[data-theme="neo-brutalist"] .home-day .section-title { color: var(--yellow); }
+html[data-theme="neo-brutalist"] .home-day .section-sub { color: #fff; }
+html[data-theme="neo-brutalist"] .home-day .tl-item + .tl-item { border-top: 2px solid #fff; }
+html[data-theme="neo-brutalist"] .home-day .tl-start,
+html[data-theme="neo-brutalist"] .home-day .tl-title { color: #fff; }
+html[data-theme="neo-brutalist"] .home-day .tl-end,
+html[data-theme="neo-brutalist"] .home-day .tl-meta,
+html[data-theme="neo-brutalist"] .home-day .tl-tag { color: #E6E6E6; }
+html[data-theme="neo-brutalist"] .home-day .tl-rail::before { background: #fff; }
+
+html[data-theme="neo-brutalist"] .todo-group-header {
+  padding: 6px 10px;
+  background: var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .todo-group-name { color: var(--yellow); }
+html[data-theme="neo-brutalist"] .todo-group-count { color: #fff; }
+html[data-theme="neo-brutalist"] .day-head {
+  padding: 6px 10px;
+  background: var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .day-head-main,
+html[data-theme="neo-brutalist"] .day-head .date-badge { color: var(--yellow); }
+
+html[data-theme="neo-brutalist"] .grid-header,
+html[data-theme="neo-brutalist"] .tt-th-time,
+html[data-theme="neo-brutalist"] .tt-th-day { background: var(--ink-900); color: #fff; }
+html[data-theme="neo-brutalist"] .grid-header.today,
+html[data-theme="neo-brutalist"] .tt-th-day.today { background: var(--yellow); color: var(--ink-900); }
+html[data-theme="neo-brutalist"] .tt-th-day.today .tt-day-date { color: var(--ink-900); }
+
+html[data-theme="neo-brutalist"] .cd-feature {
+  background: var(--blue-600);
+  color: var(--ink-900);
+  box-shadow: 8px 8px 0 var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .cd-feature .countdown-num,
+html[data-theme="neo-brutalist"] .cd-feature .cd-feature-title,
+html[data-theme="neo-brutalist"] .cd-feature .cd-feature-eyebrow,
+html[data-theme="neo-brutalist"] .cd-feature .cd-feature-meta { color: var(--ink-900); }
+html[data-theme="neo-brutalist"] .cd-feature .btn-icon { color: var(--ink-900); }
+
+html[data-theme="neo-brutalist"] .settings-group-label {
+  display: inline-block;
+  padding: 3px 8px;
+  background: var(--ink-900);
+  color: var(--yellow);
+}
+html[data-theme="neo-brutalist"] .settings-entry-icon {
+  border: 2px solid var(--ink-900);
+  background: var(--purple);
+  color: var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .settings-page .settings-section { border: 3px solid var(--ink-900); background: var(--surface); }
+/* ---------- 独立设计细节修正 ---------- */
+html[data-theme="neo-brutalist"] #bottom-tabs .btab { color: #fff; }
+html[data-theme="neo-brutalist"] #bottom-tabs .btab.active { color: var(--ink-900); }
+html[data-theme="neo-brutalist"] #bottom-tabs .btab .btab-icon {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html[data-theme="comic-style"] #bottom-tabs .btab.active { color: var(--ink-900); }
+html[data-theme="comic-style"] #bottom-tabs .btab.active .btab-icon { background: transparent; }
+html[data-theme="comic-style"] .todo-group-header .todo-group-name,
+html[data-theme="comic-style"] .todo-group.is-overdue .todo-group-name { color: var(--yellow); }
+html[data-theme="neo-brutalist"] .todo-group-header .todo-group-name,
+html[data-theme="neo-brutalist"] .todo-group.is-overdue .todo-group-name { color: var(--yellow); }
+html[data-theme="comic-style"] .day-head.is-today .day-head-main { color: var(--yellow); }
+html[data-theme="neo-brutalist"] .day-head.is-today .day-head-main { color: var(--yellow); }
+html[data-theme="neo-brutalist"] .cd-feature .cd-feature-num,
+html[data-theme="neo-brutalist"] .cd-feature .cd-unit { color: var(--ink-900); }
