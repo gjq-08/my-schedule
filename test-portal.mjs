@@ -191,6 +191,61 @@ const bjtuPrepared = s.prepareImport(bjtuPayload, { semesters: sems, periodTimes
 check('北交大课程进入预览', bjtuPrepared.result?.format === 'bjtu' && bjtuPrepared.result?.courses?.length === 1
   && bjtuPrepared.result.courses[0].location === '思源楼101');
 
+// --- CUST schedule helpers ---
+function custBits(weeks) {
+  return '0' + Array.from({ length: 24 }, (_, i) => weeks.includes(i + 1) ? '1' : '0').join('');
+}
+const cust = require('./web/js/adapters/cust.js');
+check('长理适配器导出核心解析', typeof cust.parseCustWeeks === 'function'
+  && typeof cust.parseCustTerm === 'function'
+  && typeof cust.parseCustCourses === 'function');
+check('长理周次位图忽略第 0 位', eq(cust.parseCustWeeks?.(custBits([1, 3, 5])) || [], [1, 3, 5]));
+check('长理教师去重并保留顺序', cust.normalizeCustTeacher?.('张老师 李老师 张老师') === '张老师、李老师');
+const custItems = [
+  { courseName: '高等数学', teacherName: '张三', dayOfWeek: '1', beginSection: '1', endSection: '2', weekDescription: custBits([1, 2, 3, 4, 5, 6, 7, 8]), campus: '朝阳校区', buildingName: 'A楼', classroomName: '101', beginTime: '08:00', endTime: '09:35' },
+  { courseName: '高等数学', teacherName: '张三', dayOfWeek: '1', beginSection: '3', endSection: '4', weekDescription: custBits([1, 2, 3, 4, 5, 6, 7, 8]), campus: '朝阳校区', buildingName: 'A楼', classroomName: '101', beginTime: '10:05', endTime: '11:40' },
+  { courseName: '高等数学', teacherName: '张三', dayOfWeek: '1', beginSection: '1', endSection: '4', weekDescription: custBits([9, 10, 11, 12]), campus: '朝阳校区', buildingName: 'A楼', classroomName: '101' },
+  { courseName: '大学物理', teacherName: '李四', dayOfWeek: '2', beginSection: '5', endSection: '6', weekDescription: custBits([1, 3, 5, 7]), campus: '朝阳校区', buildingName: 'B楼', classroomName: '202' },
+  { courseName: '大学物理', teacherName: '李四', dayOfWeek: '2', beginSection: '5', endSection: '6', weekDescription: custBits([2, 4, 6, 8]), campus: '朝阳校区', buildingName: 'B楼', classroomName: '202' },
+];
+const custParsed = cust.parseCustCourses?.(custItems);
+check('长理合并连续节次并合并周次', custParsed?.courses?.length === 2
+  && custParsed.courses.some(c => c.name === '高等数学' && c.startSection === 1 && c.endSection === 4 && c.weeks.length === 12)
+  && custParsed.courses.some(c => c.name === '大学物理' && c.weeks.length === 8));
+check('长理保留教师与地点', custParsed?.courses?.some(c => c.name === '高等数学' && c.teacher === '张三' && c.position === '朝阳校区 A楼 101'));
+check('长理生成 12 节作息并应用接口边界', custParsed?.sectionTimes?.length === 12
+  && custParsed.sectionTimes[0].start === '08:00' && custParsed.sectionTimes[11].end === '21:20'
+  && custParsed.sectionTimes[3].end === '11:40');
+const custTerm = cust.parseCustTerm?.({ termName: '2026-2027学年第一学期', schoolStartTime: '2026-09-07 00:00:00', weekNum: 3 }, new Date(2026, 10, 1));
+check('长理学期名与开学日', custTerm?.name === '2026-2027学年第一学期' && custTerm?.code === '2026-2027-1'
+  && custTerm?.startMonday === '2026-09-07');
+const custMessages = [];
+window.__portalNative = { postMessage: json => custMessages.push(JSON.parse(json)) };
+const originalCustFetch = globalThis.fetch;
+globalThis.fetch = async url => {
+  const target = String(url);
+  if (target.endsWith('/Schedule/scheduleInfo')) {
+    return new Response(JSON.stringify({ termName: '2026-2027学年第一学期', schoolStartTime: '2026-09-07 00:00:00', weekNum: 3 }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }
+  if (target.endsWith('/Schedule/getSchedulejson')) {
+    return new Response(JSON.stringify(custItems), { status: 200, headers: { 'content-type': 'application/json' } });
+  }
+  return new Response('', { status: 404 });
+};
+try {
+  cust.start();
+  await new Promise(resolve => setTimeout(resolve, 30));
+} finally {
+  globalThis.fetch = originalCustFetch;
+}
+check('长理完整流程保存课程与作息', custMessages.some(m => m.action === 'save'
+  && m.payload?.source === 'cust'
+  && m.payload?.courses?.length === 2
+  && m.payload?.sectionTimes?.length === 12
+  && m.payload?.term?.startMonday === '2026-09-07'));
+const custPrepared = s.prepareImport(custMessages.find(m => m.action === 'save')?.payload, { semesters: sems, periodTimes });
+check('长理课程进入预览', custPrepared.result?.format === 'cust' && custPrepared.result?.courses?.length >= 2);
+
 // --- TJU section times & sync ---
 const sectionHtml = `<table id="manualArrangeCourseTable"><tbody>` +
   '<tr><td>第1节<br>08:30-09:15</td><td>第2节<br>09:20-10:05</td><td>第5节 13:30-14:15</td></tr>' +

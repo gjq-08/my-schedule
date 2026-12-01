@@ -1530,3 +1530,19 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
    - 使用 linkedom 构造 BJTU 表格 DOM，验证 3 门课程的课程名、教师、教室、星期、节次和周次；单双周与多段周次正确。
    - `./gradlew assembleDebug --offline` 通过，APK 内含 `assets/public/js/adapters/bjtu.js`。
 6. **未完成**：尚未使用真实 BJTU 账号验证；当前工程仍为 4.25/34，未打新版本、未更新线上清单。下一步是真机登录导入，通过后再发布 v4.26。
+
+## 86. 长春理工 kbpro 融合课表适配器（2026-12-01，待发布）
+
+1. **来源**：参照 MIT 许可证的 [ShiGuangSchedule/shiguang_warehouse](https://github.com/ShiGuangSchedule/shiguang_warehouse) 中 `resources/CUST` 的只读接口与合并规则；[cust.js](file:///C:/Users/admin/Desktop/某某的app/web/js/adapters/cust.js) 为独立 JS 实现。
+2. **入口**：`https://kbpro.cust.edu.cn/Schedule/`；登录在 WebView 内手动完成，适配器只调用同源的 `scheduleInfo` 与 `getSchedulejson`，不接触账号密码。
+3. **解析**：
+   - 周次来自 `weekDescription` 位图；第 0 位为开学前一周，正式周从第 1 位开始。
+   - 课程名、教师、星期、起止节次、校区/教学楼/教室直接取接口字段；教师去重后显示。
+   - 合并相同课程、同周次的连续/重叠节次，再合并同节次的不同周次。
+   - 使用朝阳校区 12 节默认作息，并用接口的 `beginTime/endTime` 修正对应首末节边界；其他校区需另行核对作息。
+   - 学期名、开学日期、当前周取 `scheduleInfo`；开学日期缺失时按当前周或常见校历估算。
+4. **接入**：学校选择新增「长春理工教务」；Web 侧支持 `source: cust` 与格式标签；原生 `PortalBridgePlugin`、`PortalActivity`、标题/错误文案和 origin 清理已接入。
+5. **测试**：
+   - `node test-portal.mjs` 63/63，覆盖位图周次、教师去重、连续节次/周次合并、12 节作息边界、学期解析、完整 start 流程和预览格式。
+   - `./gradlew assembleDebug --offline` 通过，APK 内含 `assets/public/js/adapters/cust.js`。
+6. **未完成**：尚未使用真实长理账号验证，未打新版本、未更新线上清单；当前工程仍为 4.25/34。下一步是真机登录导入，通过后再发布 v4.26。
