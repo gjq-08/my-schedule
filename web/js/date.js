@@ -70,7 +70,7 @@ export function getTodayStr() {
 
 // 判断是否为节假日
 export function getHolidayName(dateStr) {
-  const h = getHolidays().find(h => h.date === dateStr);
+  const h = getHolidays().find(h => h.date <= dateStr && dateStr <= (h.end_date || h.date));
   return h ? h.name : null;
 }
 

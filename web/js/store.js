@@ -499,9 +499,22 @@ export function deleteSemester(id) {
 function validateHoliday(body) {
   if (!body || typeof body !== 'object') fail('invalid_body');
   const { date, name } = body;
+  const endDate = body.end_date ? String(body.end_date) : '';
   if (!date || !date_re.test(date)) fail('invalid_date');
+  if (endDate && !date_re.test(endDate)) fail('invalid_date');
+  if (endDate && endDate < date) fail('invalid_date_range');
   if (!name || typeof name !== 'string') fail('invalid_name');
-  return { date, name: cut(name, 50) };
+  const row = { date, name: cut(name, 50) };
+  if (endDate) row.end_date = endDate;
+  return row;
+}
+
+function holidayEnd(row) {
+  return row.end_date && row.end_date >= row.date ? row.end_date : row.date;
+}
+
+function holidaysOverlap(a, b) {
+  return a.date <= holidayEnd(b) && b.date <= holidayEnd(a);
 }
 
 export function listHolidays() {
@@ -511,7 +524,7 @@ export function listHolidays() {
 export function createHoliday(body) {
   const data = read();
   const row = { id: uuid(), ...validateHoliday(body) };
-  if (data.holidays.some(h => h.date === row.date)) fail('duplicate_holiday');
+  if (data.holidays.some(h => holidaysOverlap(h, row))) fail('duplicate_holiday');
   data.holidays.push(row);
   write(data);
   return row;

@@ -42,9 +42,9 @@ export const THEMES = [
     id: 'neo-brutalist',
     name: '新野兽派',
     desc: '粗黑边 · 硬阴影 · 荧光撞色',
-    metaColor: '#FFFFFF',
-    statusBarColor: '#FFFFFF',
-    lightIcons: true,
+    metaColor: '#000000',
+    statusBarColor: '#000000',
+    lightIcons: false,
     swatches: ['#000000', '#FF006E', '#CCFF00', '#00D9FF'],
   },
 ];

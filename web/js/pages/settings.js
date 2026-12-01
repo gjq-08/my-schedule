@@ -286,20 +286,21 @@ export async function openSettingsModal(data) {
     const items = getHolidays().slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
     page.innerHTML = `
       <div class="settings-section">
-        ${settingsGuide('节假日怎么用', '这里添加的日期会被当作停课日：课表显示「休」、当天课程不出现，首页会提示假期。', [
-          '按校历添加放假日，例如国庆节、校庆日。',
+        ${settingsGuide('节假日怎么用', '这里添加的日期范围会被当作停课日：课表显示「休」、范围内课程不出现，首页会提示假期。', [
+          '选择开始日期；连续多天的节日再填结束日期，单日节日留空。',
+          '例如国庆节可添加 10月1日 至 10月7日，一次覆盖整段假期。',
           '调休补课请用课表里的「课程调整」添加补课，不在这里建节假日。',
-          '删除后当天课程会立即恢复显示。',
+          '删除后对应日期的课程会立即恢复显示。',
         ])}
       </div>
       <div class="settings-section">
-        <div class="section-title">已添加 ${items.length} 天</div>
+        <div class="section-title">已添加 ${items.length} 个节日</div>
         <div id="holiday-list">
           ${items.length ? items.map(h => `
             <div class="semester-item">
               <div class="semester-info">
                 <div class="semester-name">${escapeHtml(h.name)}</div>
-                <div class="semester-meta">${h.date}</div>
+                <div class="semester-meta">${h.end_date && h.end_date !== h.date ? `${h.date} 至 ${h.end_date}` : h.date}</div>
               </div>
               <div class="semester-actions">
                 <button class="btn btn-danger btn-sm" data-del="${h.id}">删除</button>
@@ -313,7 +314,7 @@ export async function openSettingsModal(data) {
     page.querySelectorAll('[data-del]').forEach(btn => {
       btn.addEventListener('click', () => {
         const h = items.find(x => x.id === btn.dataset.del);
-        showConfirm(`删除「${h.name}」？当天课程会恢复显示。`, async () => {
+        showConfirm(`删除「${h.name}」？对应日期的课程会恢复显示。`, async () => {
           try {
             await deleteHoliday(h.id);
             showToast('已删除节假日', 'success');
@@ -331,8 +332,12 @@ export async function openSettingsModal(data) {
     const modal = new Modal('添加节假日', `
       <form id="holiday-form">
         <div class="form-group">
-          <label class="form-label">日期 *</label>
+          <label class="form-label">开始日期 *</label>
           <input class="form-input" type="date" name="date" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">结束日期（可选）</label>
+          <input class="form-input" type="date" name="end_date">
         </div>
         <div class="form-group">
           <label class="form-label">名称 *</label>
@@ -346,14 +351,21 @@ export async function openSettingsModal(data) {
       e.preventDefault();
       const fd = new FormData(e.target);
       try {
-        await createHoliday({ date: fd.get('date'), name: String(fd.get('name')).trim() });
+        await createHoliday({
+          date: fd.get('date'),
+          end_date: String(fd.get('end_date') || '').trim(),
+          name: String(fd.get('name')).trim(),
+        });
         modal.close();
         showToast('已添加节假日', 'success');
         renderHolidays(host.querySelector('[data-page="holidays"]'));
         loadData();
       } catch (err) {
         const code = err?.code;
-        showToast(code === 'duplicate_holiday' ? '这一天已经添加过节假日了' : '添加失败：' + (code || '未知错误'), 'error');
+        const msg = code === 'duplicate_holiday' ? '与已有节假日日期重叠了'
+          : code === 'invalid_date_range' ? '结束日期不能早于开始日期'
+          : '添加失败：' + (code || '未知错误');
+        showToast(msg, 'error');
       }
     });
   }

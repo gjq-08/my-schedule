@@ -1557,3 +1557,11 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 6. **更新服务**：已上传 `updates/android/my-schedule-4.26.apk` 与 `latest.json`；接口以 `versionCode=34` 请求返回 v4.26，以 `versionCode=35` 请求返回 `{update:false}`；下载字节与 SHA-256 一致。
 7. **待真机复验**：北交大、长春理工均尚未用真实账号导入；需确认登录、课表预览、教师/地点/节次/周次和作息同步。
 8. **GitHub Release**：已发布 `v4.26`（Latest），附件 `my-schedule-v4.26.apk`；GitHub 返回的 digest 与实际下载 SHA-256 均为 `e8adacbd…48e8`，与更新服务 APK 一致。
+
+## 88. v4.27 新野兽派状态栏与节假日区间（2026-12-01，待发布）
+
+1. **新野兽派状态栏**：该主题顶栏和底栏为黑底，原 `lightIcons: true` 会在黑底上使用深色系统图标，状态栏看起来像消失。已改为 `statusBarColor: #000000`、`metaColor: #000000`、`lightIcons: false`，黑底配白色状态栏/导航栏图标。
+2. **节假日区间**：节假日新增可选 `end_date`；`getHolidayName` 现在判断 `date ≤ 目标日期 ≤ end_date`，首页提示、课表「休」和停课过滤覆盖整段假期。旧的单日节假日无需迁移。
+3. **重叠校验**：新增节假日不能与已有节假日区间重叠；结束日期早于开始日期会返回 `invalid_date_range`。设置页「添加节假日」增加结束日期，列表显示日期范围，标题改为「已添加 N 个节日」。
+4. **回归**：`node test-store.mjs` 93/93（含区间命中、区间外、重叠、倒置日期）；`test-first-run.mjs` 41/41；`test-migration.mjs` 25/25；`test-portal.mjs` 63/63；Android `assembleDebug` 通过。
+5. **待发布**：当前工程仍为 4.26/35，未打新 APK、未更新线上清单；需真机确认新野兽派状态栏图标和节假日区间显示后再发布 v4.27。

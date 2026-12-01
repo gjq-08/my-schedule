@@ -7,6 +7,7 @@ globalThis.localStorage = {
 };
 
 const s = await import('./web/js/store.js');
+const dateApi = await import('./web/js/date.js');
 const { ApiError } = await import('./web/js/errors.js');
 
 let passed = 0, failed = 0;
@@ -175,6 +176,13 @@ reset();
   s.deleteHoliday(h.id);
   check('删除节假日', s.listHolidays().length === 1);
   expectFail('删除不存在节假日', () => s.deleteHoliday('00000000-0000-0000-0000-000000000000'), 'not_found');
+  const range = s.createHoliday({ date: '2026-10-01', end_date: '2026-10-07', name: '国庆节' });
+  check('节假日支持结束日期', range.date === '2026-10-01' && range.end_date === '2026-10-07');
+  check('节假日区间内命中', dateApi.getHolidayName('2026-10-03') === '国庆节');
+  check('节假日区间外不命中', dateApi.getHolidayName('2026-10-08') === null);
+  expectFail('重叠节假日拒绝', () => s.createHoliday({ date: '2026-10-06', end_date: '2026-10-08', name: '重叠' }), 'duplicate_holiday');
+  expectFail('结束日期早于开始拒绝', () => s.createHoliday({ date: '2026-10-10', end_date: '2026-10-08', name: '错误' }), 'invalid_date_range');
+  s.deleteHoliday(range.id);
 }
 
 // === 每周重复系列 ===
