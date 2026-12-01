@@ -1,9 +1,9 @@
 {
-  "versionCode": 35,
-  "versionName": "4.26",
-  "notes": "新增北交大、长春理工教务导入\n支持课表解析、周次合并与作息同步\n保留空白数据、五套主题、四个小组件和内更新",
-  "apkObjectPath": "updates/android/my-schedule-4.26.apk",
-  "sha256": "e8adacbd0ed898619a800bc121b18273aea635baf7c5f4ee4d501ea51e8484e8",
-  "size": 5012416,
+  "versionCode": 36,
+  "versionName": "4.27",
+  "notes": "新野兽派状态栏改为黑底白色图标\n节假日支持开始和结束日期，可一次添加多天\n保留四校教务导入、五套主题、四个小组件和内更新",
+  "apkObjectPath": "updates/android/my-schedule-4.27.apk",
+  "sha256": "b1b800ba60fb2df61b88e5d0cbd1739d1d88c51110dcfb863d2d63d47ed39767",
+  "size": 5012807,
   "publishedAt": "2026-12-01"
 }

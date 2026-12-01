@@ -1564,4 +1564,5 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 2. **节假日区间**：节假日新增可选 `end_date`；`getHolidayName` 现在判断 `date ≤ 目标日期 ≤ end_date`，首页提示、课表「休」和停课过滤覆盖整段假期。旧的单日节假日无需迁移。
 3. **重叠校验**：新增节假日不能与已有节假日区间重叠；结束日期早于开始日期会返回 `invalid_date_range`。设置页「添加节假日」增加结束日期，列表显示日期范围，标题改为「已添加 N 个节日」。
 4. **回归**：`node test-store.mjs` 93/93（含区间命中、区间外、重叠、倒置日期）；`test-first-run.mjs` 41/41；`test-migration.mjs` 25/25；`test-portal.mjs` 63/63；Android `assembleDebug` 通过。
-5. **待发布**：当前工程仍为 4.26/35，未打新 APK、未更新线上清单；需真机确认新野兽派状态栏图标和节假日区间显示后再发布 v4.27。
+5. **产物与更新服务**：`我的日程-v4.27.apk` 5,012,807 B，SHA-256 `b1b800ba60fb2df61b88e5d0cbd1739d1d88c51110dcfb863d2d63d47ed39767`，`versionCode 36` / `versionName 4.27`。已上传 `updates/android/my-schedule-4.27.apk` 与 `latest.json`；接口以 `versionCode=35` 请求返回 v4.27，以 `versionCode=36` 请求返回 `{update:false}`；下载字节与 SHA-256 一致。
+6. **待真机复验**：确认新野兽派状态栏图标可见，以及多日节假日从开始到结束均显示「休」并隐藏课程。
