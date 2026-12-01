@@ -1566,3 +1566,4 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 4. **回归**：`node test-store.mjs` 93/93（含区间命中、区间外、重叠、倒置日期）；`test-first-run.mjs` 41/41；`test-migration.mjs` 25/25；`test-portal.mjs` 63/63；Android `assembleDebug` 通过。
 5. **产物与更新服务**：`我的日程-v4.27.apk` 5,012,807 B，SHA-256 `b1b800ba60fb2df61b88e5d0cbd1739d1d88c51110dcfb863d2d63d47ed39767`，`versionCode 36` / `versionName 4.27`。已上传 `updates/android/my-schedule-4.27.apk` 与 `latest.json`；接口以 `versionCode=35` 请求返回 v4.27，以 `versionCode=36` 请求返回 `{update:false}`；下载字节与 SHA-256 一致。
 6. **待真机复验**：确认新野兽派状态栏图标可见，以及多日节假日从开始到结束均显示「休」并隐藏课程。
+7. **GitHub Release**：已发布 `v4.27`（Latest），附件 `my-schedule-v4.27.apk`；GitHub digest 与实际下载 SHA-256 均为 `b1b800ba…9767`，与更新服务 APK 一致。
