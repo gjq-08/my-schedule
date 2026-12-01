@@ -1,9 +1,9 @@
 {
-  "versionCode": 32,
-  "versionName": "4.23",
-  "notes": "新增主题切换，可在设置→外观选择活力晴空蓝或柔和工具风\n柔和工具风：深海青主色、薄荷与杏色状态色、更柔和的卡片描边\n同时包含节假日、标签管理、每周重复日程、长按快捷方式与稳定性修复",
-  "apkObjectPath": "updates/android/my-schedule-4.23.apk",
-  "sha256": "68d5aaeca0b12e5e9b3cfca4ef818db3d4bd13371927f217bdcb290064ee3066",
-  "size": 5019490,
+  "versionCode": 33,
+  "versionName": "4.24",
+  "notes": "新增漫画风格、液态玻璃、新野兽派三套主题，设置→外观可切换\n五套主题均支持系统栏联动，切换立即生效并记住选择\n其余稳定性修复与四个桌面小组件保持不变",
+  "apkObjectPath": "updates/android/my-schedule-4.24.apk",
+  "sha256": "0d30b143e5865502182a0c76ebd7f35938a41eb87650c1cdbf72e1b40ea01248",
+  "size": 4995163,
   "publishedAt": "2026-12-01"
 }
