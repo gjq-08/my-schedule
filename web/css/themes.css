@@ -211,3 +211,338 @@ html[data-theme="soft-utility"] #page-content { max-width: 480px; }
 html[data-theme="soft-utility"] :is(.modal-title, .page-title, .section-title, .sub-section-title, .today-date, .next-label, .next-time, .next-name, .home-empty-title, .home-empty-action, .tl-start, .todo-progress-text, .mini-meta .due-overdue, .home-cd-days, .week-label, .day-chip-d, .day-view-date, .dc-time, .grid-header.today, .grid-header .holiday-badge, .grid-period-label, .course-block .block-name, .course-block .block-parity, .tt-day-name, .tt-holiday, .tt-period-num, .tt-course-name, .tt-course-parity, .day-head-main, .act-time, .todo-summary-text strong, .todo-group-name, .todo-priority, .todo-due .due-overdue, .todo-meta .due-overdue, .priority-option.selected, .cd-big, .cd-feature-eyebrow, .cd-feature-title, .countdown-num, .cd-cat-option.selected, .settings-group-label, .settings-guide-title, .settings-step-index, .settings-feature-name, .settings-subgroup-title, .settings-details summary, .contact-name, .settings-page .settings-section .section-title, .settings-hint strong, .period-num, .import-entry-title, .import-summary strong, .import-format, .import-target strong, .import-row-name, .import-mode-hint strong, .update-notes-title, h1, h2, h3, h4, .app-title) {
   font-weight: 600;
 }
+
+/* =========================================================
+   漫画风格 · Comic Style
+   来源：StyleKit「Comic Style」(MIT)
+   https://www.stylekit.top/styles/comic-style
+   适配：保留语义色（蓝=行动、红=警示、绿=完成、黄=提醒），
+        直角 + 4px 墨线 + 零模糊硬阴影，动效 ≤100ms
+   ========================================================= */
+html[data-theme="comic-style"] {
+  /* 墨色：正文与墨线同源，muted 压到 4A 以保证小字对比 */
+  --ink-900: #1A1A1A;
+  --ink-700: #2E2E2E;
+  --ink-500: #4A4A4A;
+  --ink-400: #4A4A4A;
+  --ink-300: #6E6E6E;
+  --ink-600: var(--ink-500);
+
+  /* 行动蓝：白字写在 600 上仍过 4.5:1 */
+  --blue-700: #1F3FCC;
+  --blue-600: #3366FF;
+  --blue-500: #5C85FF;
+  --blue-400: #8AA6FF;
+  --blue-300: #B8C8FF;
+  --blue-200: #D6E0FF;
+  --blue-100: #E5EDFF;
+  --blue-50: #F0F4FF;
+
+  /* 表面：暖纸页面 + 纯白分镜 */
+  --surface: #FFFFFF;
+  --canvas: #FFFEF0;
+  --canvas-2: #F5F2E6;
+  --line: #1A1A1A;
+  --line-2: #1A1A1A;
+
+  /* 状态色：漫画红/黄/绿，文字取深一档 */
+  --green: #33CC33;
+  --green-text: #157A15;
+  --green-soft: #E6F9E6;
+  --yellow: #FFCC00;
+  --yellow-text: #7A5B00;
+  --yellow-soft: #FFF6D6;
+  --coral: #FF3333;
+  --coral-text: #C41212;
+  --coral-strong: #D91F1F;
+  --coral-soft: #FFE5E5;
+  --purple: #8A5CFF;
+  --purple-text: #5B3BC4;
+
+  --primary-press: #2448C8;
+  --danger-press: #B31212;
+  --mascot-blue: #FF3333;
+
+  /* 全直角；仅胶囊与气泡保留圆角 */
+  --r-1: 0;
+  --r-2: 0;
+  --r-3: 0;
+  --r-4: 0;
+
+  /* 漫画字阶：display 40 / heading 28 / body 15 / label 13 */
+  --fs-2xs: 13px;
+  --fs-xs: 13px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 28px;
+  --fs-2xl: 40px;
+  --fs-hero: 40px;
+
+  /* 硬阴影：墨线印刷偏移，不用模糊投影 */
+  --elev-1: 4px 4px 0 #1A1A1A;
+  --elev-2: 6px 6px 0 #1A1A1A;
+  --elev-3: 8px 8px 0 #1A1A1A;
+  --shadow-sheet: 0 -6px 0 #1A1A1A;
+
+  /* 动效：100ms 内落地，不做缓入缓出拖尾 */
+  --ease: cubic-bezier(0, 0, 0.2, 1);
+  --dur-1: 0.08s;
+  --dur-2: 0.1s;
+  --dur-3: 0.1s;
+
+  --font-head: 'Impact', 'Arial Black', 'Comic Sans MS', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --font-body: 'Comic Sans MS', 'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+}
+
+html[data-theme="comic-style"] body { font-weight: 600; }
+
+html[data-theme="comic-style"] h1,
+html[data-theme="comic-style"] h2,
+html[data-theme="comic-style"] h3,
+html[data-theme="comic-style"] h4,
+html[data-theme="comic-style"] .app-title,
+html[data-theme="comic-style"] .page-title,
+html[data-theme="comic-style"] .section-title,
+html[data-theme="comic-style"] .settings-group-label,
+html[data-theme="comic-style"] .today-date,
+html[data-theme="comic-style"] .next-time,
+html[data-theme="comic-style"] .countdown-num,
+html[data-theme="comic-style"] .cd-big {
+  font-family: var(--font-head);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+html[data-theme="comic-style"] :focus-visible {
+  outline: 3px solid var(--blue-600);
+  outline-offset: 0;
+}
+
+/* 顶栏 / 底栏：4px 墨线压边 */
+html[data-theme="comic-style"] #top-bar {
+  background: var(--canvas);
+  border-bottom: 4px solid var(--ink-900);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme="comic-style"] #bottom-tabs {
+  background: var(--canvas);
+  border-top: 4px solid var(--ink-900);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme="comic-style"] .brand-mark { color: var(--coral); }
+html[data-theme="comic-style"] #week-info {
+  border: 3px solid var(--ink-900);
+  background: var(--yellow);
+  color: var(--ink-900);
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--ink-900);
+}
+html[data-theme="comic-style"] #tab-nav .tab.active::after {
+  height: 3px;
+  background: var(--coral);
+}
+
+/* 分镜卡片：白底 + 4px 墨线 + 4px 硬阴影，全直角 */
+html[data-theme="comic-style"] .home-card,
+html[data-theme="comic-style"] .next-upcoming-card,
+html[data-theme="comic-style"] .timetable-grid,
+html[data-theme="comic-style"] .settings-card,
+html[data-theme="comic-style"] .settings-details,
+html[data-theme="comic-style"] .settings-page .settings-section,
+html[data-theme="comic-style"] .cd-feature,
+html[data-theme="comic-style"] .import-entry-card,
+html[data-theme="comic-style"] .theme-option {
+  background: var(--surface);
+  border: 4px solid var(--ink-900);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--ink-900);
+}
+
+html[data-theme="comic-style"] .home-card,
+html[data-theme="comic-style"] .settings-page .settings-section { padding: 20px; }
+
+/* 下一项：保留课程色侧条 + 局部网点 */
+html[data-theme="comic-style"] .next-upcoming-card {
+  border-left: 10px solid var(--course-color, var(--coral));
+  background-color: var(--surface);
+  background-image: radial-gradient(rgba(26, 26, 26, 0.12) 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+html[data-theme="comic-style"] .next-upcoming-card.empty {
+  border-left-color: var(--ink-900);
+}
+
+/* 列表分隔线：3px 墨线 */
+html[data-theme="comic-style"] .tl-item + .tl-item,
+html[data-theme="comic-style"] .todo-row + .todo-row { border-top: 3px solid var(--ink-900); }
+html[data-theme="comic-style"] .settings-row { border-bottom: 3px solid var(--ink-900); }
+html[data-theme="comic-style"] .settings-entry + .settings-entry::before {
+  height: 3px;
+  background: var(--ink-900);
+}
+html[data-theme="comic-style"] .mini-todo + .mini-todo,
+html[data-theme="comic-style"] .home-cd-row + .home-cd-row,
+html[data-theme="comic-style"] .act-row + .act-row,
+html[data-theme="comic-style"] .cd-row + .cd-row,
+html[data-theme="comic-style"] .settings-feature-row { border-top: 3px solid var(--ink-900); }
+html[data-theme="comic-style"] .day-view-meta,
+html[data-theme="comic-style"] .day-head,
+html[data-theme="comic-style"] .filter-tabs,
+html[data-theme="comic-style"] .settings-details[open] summary {
+  border-bottom: 3px solid var(--ink-900);
+}
+html[data-theme="comic-style"] .filter-tab.active { border-bottom-width: 4px; }
+html[data-theme="comic-style"] .grid-header,
+html[data-theme="comic-style"] .grid-period-label,
+html[data-theme="comic-style"] .grid-cell {
+  border-right-width: 3px;
+  border-bottom-width: 3px;
+  border-color: var(--ink-900);
+}
+html[data-theme="comic-style"] .check-ui {
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+}
+html[data-theme="comic-style"] .home-card .tl-dot { box-shadow: 0 0 0 2px var(--ink-900); }
+
+/* 按钮：4px 墨线 + 硬阴影；hover 压向阴影，active 完全压平 */
+html[data-theme="comic-style"] .btn,
+html[data-theme="comic-style"] .fab {
+  border: 4px solid var(--ink-900);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--ink-900);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease),
+    background var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
+}
+html[data-theme="comic-style"] .btn:hover:not(:disabled),
+html[data-theme="comic-style"] .fab:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink-900);
+}
+html[data-theme="comic-style"] .btn-primary:hover:not(:disabled) {
+  background: var(--yellow);
+  color: var(--ink-900);
+}
+html[data-theme="comic-style"] .btn:active:not(:disabled),
+html[data-theme="comic-style"] .fab:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+html[data-theme="comic-style"] .btn-sm {
+  border-width: 3px;
+  box-shadow: 3px 3px 0 var(--ink-900);
+  font-weight: 700;
+}
+
+/* 输入：4px 墨线，聚焦换成红墨硬阴影 */
+html[data-theme="comic-style"] .form-input,
+html[data-theme="comic-style"] .form-select,
+html[data-theme="comic-style"] .form-textarea {
+  min-height: 44px;
+  border: 4px solid var(--ink-900);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink-900);
+  font-weight: 700;
+}
+html[data-theme="comic-style"] .form-input:focus,
+html[data-theme="comic-style"] .form-select:focus,
+html[data-theme="comic-style"] .form-textarea:focus {
+  outline: none;
+  border-color: var(--coral);
+  box-shadow: 4px 4px 0 var(--coral);
+}
+html[data-theme="comic-style"] .form-input::placeholder,
+html[data-theme="comic-style"] .form-textarea::placeholder {
+  color: var(--ink-400);
+  font-weight: 700;
+}
+
+/* 分段控件 / 视图切换：直角 + 墨线，选中黄底 */
+html[data-theme="comic-style"] .seg,
+html[data-theme="comic-style"] .view-switch { border: 3px solid var(--ink-900); background: var(--surface); }
+html[data-theme="comic-style"] .seg-item.active,
+html[data-theme="comic-style"] .view-switch button.active {
+  background: var(--yellow);
+  color: var(--ink-900);
+  box-shadow: none;
+}
+
+/* 进度条：3px 墨线框 + 红色填充 */
+html[data-theme="comic-style"] .todo-progress-bar {
+  height: 12px;
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+  background: var(--surface);
+}
+html[data-theme="comic-style"] .todo-progress-fill {
+  border-radius: 0;
+  background: var(--coral);
+  transition: width var(--dur-3) var(--ease);
+}
+
+/* 课表：外框墨线 + 3px 格线，课程块加墨边 */
+html[data-theme="comic-style"] .tt-table { background: transparent; }
+html[data-theme="comic-style"] .tt-table th,
+html[data-theme="comic-style"] .tt-table td {
+  border-right-width: 3px;
+  border-bottom-width: 3px;
+  border-color: var(--ink-900);
+}
+html[data-theme="comic-style"] .course-block {
+  border: 3px solid var(--ink-900);
+  box-shadow: none;
+}
+html[data-theme="comic-style"] .course-block .block-name { font-weight: 900; }
+
+/* 底栏选中态：黄色高亮块 */
+html[data-theme="comic-style"] #bottom-tabs .btab.active .btab-icon {
+  background: var(--yellow);
+  box-shadow: 2px 2px 0 var(--ink-900);
+}
+
+/* 主题选择项选中态：红墨阴影 */
+html[data-theme="comic-style"] .theme-option.is-selected {
+  background: var(--yellow);
+  box-shadow: 4px 4px 0 var(--coral);
+}
+html[data-theme="comic-style"] .theme-option:hover {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink-900);
+}
+
+/* 设置入口图标：直角黄块 */
+html[data-theme="comic-style"] .settings-entry-icon,
+html[data-theme="comic-style"] .home-empty-icon {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+  background: var(--yellow);
+  color: var(--ink-900);
+}
+
+/* 弹层：硬阴影，不做毛玻璃 */
+html[data-theme="comic-style"] .modal,
+html[data-theme="comic-style"] .confirm-dialog {
+  border: 4px solid var(--ink-900);
+  border-radius: 0;
+  box-shadow: 8px 8px 0 var(--ink-900);
+}
+html[data-theme="comic-style"] .modal-overlay,
+html[data-theme="comic-style"] .confirm-overlay {
+  background: rgba(26, 26, 26, 0.45);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme="comic-style"] .toast {
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--ink-900);
+  font-weight: 700;
+}

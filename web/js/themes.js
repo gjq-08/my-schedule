@@ -20,6 +20,15 @@ export const THEMES = [
     lightIcons: true,
     swatches: ['#2D5B63', '#A9D8CC', '#F3C98B', '#F4F8F6'],
   },
+  {
+    id: 'comic-style',
+    name: '漫画风格',
+    desc: '墨线 · 网点 · 高饱和分镜',
+    metaColor: '#FFFEF0',
+    statusBarColor: '#FFFEF0',
+    lightIcons: true,
+    swatches: ['#1A1A1A', '#FF3333', '#FFCC00', '#FFFEF0'],
+  },
 ];
 
 export function getTheme(id) {
