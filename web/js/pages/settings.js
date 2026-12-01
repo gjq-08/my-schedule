@@ -149,8 +149,8 @@ export async function openSettingsModal(data) {
       <div class="settings-section">
         ${settingsGuide('主题怎么切换', '点选后立即生效，并会记住选择；重启 App 后仍然保留。', [
           '「活力晴空蓝」是默认主题，界面与之前完全一致。',
-          '「柔和工具风」以深海青为主色，用薄荷、杏色等柔和色区分状态。',
-          '主题只改变配色与质感，不会影响课表、待办和倒计日里的数据。',
+          '其余主题会改变配色、圆角、边框与质感，可按喜好随时切换。',
+          '主题只改变外观，不会影响课表、待办和倒计日里的数据。',
         ])}
       </div>
       <div class="settings-section">

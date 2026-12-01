@@ -546,3 +546,541 @@ html[data-theme="comic-style"] .toast {
   box-shadow: 3px 3px 0 var(--ink-900);
   font-weight: 700;
 }
+
+/* =========================================================
+   液态玻璃 · Liquid Glass
+   来源：StyleKit「Liquid Glass」(MIT)
+   https://www.stylekit.top/styles/liquid-glass
+   适配：正文与卡片留在实体表面，玻璃只用于顶栏、底栏与浮层控件
+   ========================================================= */
+html[data-theme="liquid-glass"] {
+  --ink-900: #202929;
+  --ink-700: #2E3A38;
+  --ink-500: #4C5D57;
+  --ink-400: #55635D;
+  --ink-300: #8A9691;
+  --ink-600: var(--ink-500);
+
+  --blue-700: #1E363D;
+  --blue-600: #25414A;
+  --blue-500: #557B79;
+  --blue-400: #7FA39F;
+  --blue-300: #A9C4BF;
+  --blue-200: #C7E4E5;
+  --blue-100: #E4EFEB;
+  --blue-50: #F0F6F3;
+
+  --surface: #FCFCFA;
+  --canvas: #F3F2ED;
+  --canvas-2: #E9EEEA;
+  --line: #DDE5E1;
+  --line-2: #CBD8D3;
+
+  --green: #2F6E5A;
+  --green-text: #1F5A48;
+  --green-soft: #E4F1EC;
+  --yellow: #B07A1E;
+  --yellow-text: #8A5E12;
+  --yellow-soft: #F7EDDA;
+  --coral: #A6433A;
+  --coral-text: #8F342C;
+  --coral-strong: #A6433A;
+  --coral-soft: #F6E7E4;
+  --purple: #4E6E8A;
+  --purple-text: #35536D;
+
+  --primary-press: #1E363D;
+  --danger-press: #8F342C;
+  --mascot-blue: #25414A;
+
+  --r-1: 12px;
+  --r-2: 16px;
+  --r-3: 24px;
+  --r-4: 28px;
+
+  --fs-2xs: 12px;
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 28px;
+  --fs-hero: 40px;
+
+  --elev-1: 0 8px 24px rgba(19, 37, 41, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --elev-2: 0 12px 28px rgba(19, 37, 41, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.76);
+  --elev-3: 0 16px 40px rgba(19, 37, 41, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  --shadow-sheet: 0 -16px 40px rgba(19, 37, 41, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-1: 0.11s;
+  --dur-2: 0.28s;
+  --dur-3: 0.42s;
+
+  --font-head: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+}
+
+/* 场景底：让悬浮玻璃有可折射的色调，内容仍落在实体卡片上 */
+html[data-theme="liquid-glass"] body {
+  background:
+    radial-gradient(1100px 560px at 10% -6%, rgba(199, 228, 229, 0.85), transparent 62%),
+    radial-gradient(900px 520px at 100% 8%, rgba(228, 239, 235, 0.9), transparent 58%),
+    radial-gradient(900px 640px at 50% 112%, rgba(37, 65, 74, 0.16), transparent 62%),
+    var(--canvas);
+  background-attachment: fixed;
+}
+
+html[data-theme="liquid-glass"] :focus-visible {
+  outline: 2px solid var(--blue-500);
+  outline-offset: 2px;
+}
+
+/* 顶栏与底栏：着色玻璃 + 1px 白色高光 */
+html[data-theme="liquid-glass"] #top-bar {
+  background: rgba(239, 245, 242, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 8px 24px rgba(19, 37, 41, 0.08);
+}
+html[data-theme="liquid-glass"] #bottom-tabs {
+  height: 56px;
+  margin: 0 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 0;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  background: rgba(239, 245, 242, 0.78);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 8px 24px rgba(19, 37, 41, 0.10);
+}
+html[data-theme="liquid-glass"] #bottom-tabs .btab.active .btab-icon {
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px rgba(19, 37, 41, 0.08);
+}
+html[data-theme="liquid-glass"] .brand-mark { color: var(--blue-600); }
+html[data-theme="liquid-glass"] #week-info {
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* 实体内容卡：玻璃不铺在正文上 */
+html[data-theme="liquid-glass"] .home-card,
+html[data-theme="liquid-glass"] .next-upcoming-card,
+html[data-theme="liquid-glass"] .timetable-grid,
+html[data-theme="liquid-glass"] .settings-card,
+html[data-theme="liquid-glass"] .settings-details,
+html[data-theme="liquid-glass"] .settings-page .settings-section,
+html[data-theme="liquid-glass"] .cd-feature,
+html[data-theme="liquid-glass"] .import-entry-card {
+  background: var(--surface);
+  border: 1px solid rgba(32, 41, 41, 0.08);
+  border-radius: var(--r-3);
+  box-shadow: var(--elev-1);
+}
+html[data-theme="liquid-glass"] .home-card,
+html[data-theme="liquid-glass"] .settings-page .settings-section { padding: 20px; }
+html[data-theme="liquid-glass"] .next-upcoming-card {
+  border-left: 4px solid var(--course-color, var(--blue-500));
+  border-radius: var(--r-3);
+}
+html[data-theme="liquid-glass"] .home-card .tl-dot { box-shadow: 0 0 0 3px var(--surface); }
+
+/* 按钮：胶囊；主行动实体深色，次行动着色玻璃 */
+html[data-theme="liquid-glass"] .btn {
+  min-height: 44px;
+  border-radius: 999px;
+}
+html[data-theme="liquid-glass"] .btn-primary {
+  background: var(--blue-600);
+  box-shadow: 0 8px 24px rgba(19, 37, 41, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+html[data-theme="liquid-glass"] .btn-primary:hover:not(:disabled) { background: var(--primary-press); }
+html[data-theme="liquid-glass"] .btn-primary:active:not(:disabled) { transform: scale(0.985); }
+html[data-theme="liquid-glass"] .btn-secondary {
+  background: rgba(239, 245, 242, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 14px rgba(19, 37, 41, 0.08);
+}
+html[data-theme="liquid-glass"] .btn-danger { background: var(--coral-strong); }
+html[data-theme="liquid-glass"] .fab {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: rgba(239, 245, 242, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: var(--ink-900);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 28px rgba(19, 37, 41, 0.16);
+}
+html[data-theme="liquid-glass"] .fab:hover { background: rgba(255, 255, 255, 0.9); }
+
+/* 输入与分段：轻玻璃底 */
+html[data-theme="liquid-glass"] .form-input,
+html[data-theme="liquid-glass"] .form-select,
+html[data-theme="liquid-glass"] .form-textarea {
+  min-height: 44px;
+  border: 1px solid rgba(32, 41, 41, 0.12);
+  border-radius: var(--r-2);
+  background: rgba(252, 252, 250, 0.9);
+}
+html[data-theme="liquid-glass"] .form-input:focus,
+html[data-theme="liquid-glass"] .form-select:focus,
+html[data-theme="liquid-glass"] .form-textarea:focus {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 3px rgba(85, 123, 121, 0.22);
+}
+html[data-theme="liquid-glass"] .seg {
+  border-radius: 999px;
+  background: rgba(233, 238, 234, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+html[data-theme="liquid-glass"] .seg-item.active {
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(19, 37, 41, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html[data-theme="liquid-glass"] .todo-progress-bar { height: 7px; background: rgba(85, 123, 121, 0.18); }
+html[data-theme="liquid-glass"] .todo-progress-fill { background: var(--blue-600); }
+
+/* 主题选择：实体卡片，选中给鼠尾草焦点环 */
+html[data-theme="liquid-glass"] .theme-option {
+  background: var(--surface);
+  border: 1px solid rgba(32, 41, 41, 0.08);
+  border-radius: 22px;
+  box-shadow: var(--elev-1);
+}
+html[data-theme="liquid-glass"] .theme-option.is-selected {
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 3px rgba(85, 123, 121, 0.22), var(--elev-1);
+}
+
+/* 弹层：28px 圆角实体面 */
+html[data-theme="liquid-glass"] .modal,
+html[data-theme="liquid-glass"] .confirm-dialog {
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: var(--r-4);
+  box-shadow: var(--elev-3);
+}
+html[data-theme="liquid-glass"] .toast {
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(252, 252, 250, 0.94);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 8px 24px rgba(19, 37, 41, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* 标题：中等字重 + 收紧字距 */
+html[data-theme="liquid-glass"] h1,
+html[data-theme="liquid-glass"] h2,
+html[data-theme="liquid-glass"] h3,
+html[data-theme="liquid-glass"] h4,
+html[data-theme="liquid-glass"] .app-title,
+html[data-theme="liquid-glass"] .page-title,
+html[data-theme="liquid-glass"] .section-title {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+html[data-theme="liquid-glass"] .today-date,
+html[data-theme="liquid-glass"] .countdown-num,
+html[data-theme="liquid-glass"] .next-time {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+/* =========================================================
+   新野兽派 · Neo-Brutalist
+   来源：StyleKit「Neo-Brutalist」(MIT)
+   https://www.stylekit.top/styles/neo-brutalist
+   适配：黑边、硬阴影、直角、荧光撞色；正文用等宽字体
+   ========================================================= */
+html[data-theme="neo-brutalist"] {
+  --ink-900: #000000;
+  --ink-700: #1A1A1A;
+  --ink-500: #262626;
+  --ink-400: #262626;
+  --ink-300: #4D4D4D;
+  --ink-600: var(--ink-500);
+
+  --blue-700: #B0004D;
+  --blue-600: #FF006E;
+  --blue-500: #FF3D8A;
+  --blue-400: #FF70AA;
+  --blue-300: #FFA3C6;
+  --blue-200: #FFC7DC;
+  --blue-100: #FFE0EC;
+  --blue-50: #FFF0F5;
+
+  --surface: #FFFFFF;
+  --canvas: #FFFFFF;
+  --canvas-2: #F4F4F4;
+  --line: #000000;
+  --line-2: #000000;
+
+  --green: #A8D600;
+  --green-text: #4A6B00;
+  --green-soft: #EFFFBF;
+  --yellow: #CCFF00;
+  --yellow-text: #4A6B00;
+  --yellow-soft: #EFFFBF;
+  --coral: #FF9500;
+  --coral-text: #A64B00;
+  --coral-strong: #FF7A00;
+  --coral-soft: #FFEAD6;
+  --purple: #00D9FF;
+  --purple-text: #00708F;
+
+  --primary-press: #D00059;
+  --danger-press: #D96600;
+  --mascot-blue: #FF006E;
+
+  --r-1: 0;
+  --r-2: 0;
+  --r-3: 0;
+  --r-4: 0;
+  --radius-full: 0;
+
+  --fs-2xs: 12px;
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 24px;
+  --fs-xl: 32px;
+  --fs-2xl: 48px;
+  --fs-hero: 48px;
+
+  --elev-1: 4px 4px 0 #000000;
+  --elev-2: 8px 8px 0 #000000;
+  --elev-3: 10px 10px 0 #000000;
+  --shadow-sheet: 0 -8px 0 #000000;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-1: 0.15s;
+  --dur-2: 0.2s;
+  --dur-3: 0.2s;
+
+  --font-head: 'Inter', 'Helvetica Neue', Arial, system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --font-body: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', monospace;
+}
+
+html[data-theme="neo-brutalist"] body { font-weight: 400; }
+
+html[data-theme="neo-brutalist"] h1,
+html[data-theme="neo-brutalist"] h2,
+html[data-theme="neo-brutalist"] h3,
+html[data-theme="neo-brutalist"] h4,
+html[data-theme="neo-brutalist"] .app-title,
+html[data-theme="neo-brutalist"] .page-title,
+html[data-theme="neo-brutalist"] .section-title,
+html[data-theme="neo-brutalist"] .today-date,
+html[data-theme="neo-brutalist"] .next-time,
+html[data-theme="neo-brutalist"] .countdown-num,
+html[data-theme="neo-brutalist"] .cd-big {
+  font-family: var(--font-head);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+html[data-theme="neo-brutalist"] .settings-group-label,
+html[data-theme="neo-brutalist"] .next-label {
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-theme="neo-brutalist"] :focus-visible { outline: 2px solid var(--ink-900); outline-offset: 2px; }
+
+/* 顶栏 / 底栏：纯白 + 4px 黑边 */
+html[data-theme="neo-brutalist"] #top-bar {
+  background: var(--surface);
+  border-bottom: 4px solid var(--ink-900);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme="neo-brutalist"] #bottom-tabs {
+  background: var(--surface);
+  border-top: 4px solid var(--ink-900);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme="neo-brutalist"] .brand-mark { color: var(--blue-600); }
+html[data-theme="neo-brutalist"] #week-info {
+  border: 2px solid var(--ink-900);
+  border-radius: 0;
+  background: var(--yellow);
+  color: var(--ink-900);
+  font-weight: 700;
+  box-shadow: 3px 3px 0 var(--ink-900);
+}
+html[data-theme="neo-brutalist"] #tab-nav .tab.active::after { height: 4px; background: var(--blue-600); }
+
+/* 卡片：白底 + 黑边 + 8px 硬阴影 */
+html[data-theme="neo-brutalist"] .home-card,
+html[data-theme="neo-brutalist"] .next-upcoming-card,
+html[data-theme="neo-brutalist"] .timetable-grid,
+html[data-theme="neo-brutalist"] .settings-card,
+html[data-theme="neo-brutalist"] .settings-details,
+html[data-theme="neo-brutalist"] .settings-page .settings-section,
+html[data-theme="neo-brutalist"] .cd-feature,
+html[data-theme="neo-brutalist"] .import-entry-card,
+html[data-theme="neo-brutalist"] .theme-option {
+  background: var(--surface);
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+  box-shadow: 8px 8px 0 var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .home-card,
+html[data-theme="neo-brutalist"] .settings-page .settings-section { padding: 20px; }
+html[data-theme="neo-brutalist"] .next-upcoming-card { border-left: 8px solid var(--course-color, var(--blue-600)); }
+html[data-theme="neo-brutalist"] .next-upcoming-card.empty { border-left-color: var(--ink-900); }
+html[data-theme="neo-brutalist"] .home-card .tl-dot { box-shadow: 0 0 0 2px var(--ink-900); border-radius: 0; }
+
+/* 分隔线统一 3px 黑线 */
+html[data-theme="neo-brutalist"] .tl-item + .tl-item,
+html[data-theme="neo-brutalist"] .mini-todo + .mini-todo,
+html[data-theme="neo-brutalist"] .home-cd-row + .home-cd-row,
+html[data-theme="neo-brutalist"] .act-row + .act-row,
+html[data-theme="neo-brutalist"] .todo-row + .todo-row,
+html[data-theme="neo-brutalist"] .cd-row + .cd-row,
+html[data-theme="neo-brutalist"] .settings-feature-row { border-top: 3px solid var(--ink-900); }
+html[data-theme="neo-brutalist"] .day-view-meta,
+html[data-theme="neo-brutalist"] .day-head,
+html[data-theme="neo-brutalist"] .filter-tabs,
+html[data-theme="neo-brutalist"] .settings-row,
+html[data-theme="neo-brutalist"] .settings-details[open] summary { border-bottom: 3px solid var(--ink-900); }
+html[data-theme="neo-brutalist"] .settings-entry + .settings-entry::before { height: 3px; background: var(--ink-900); }
+html[data-theme="neo-brutalist"] .filter-tab.active { border-bottom-width: 4px; }
+
+/* 按钮：黑边、直角、硬阴影；hover 抬升，active 完全压平 */
+html[data-theme="neo-brutalist"] .btn,
+html[data-theme="neo-brutalist"] .fab {
+  min-height: 44px;
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--ink-900);
+  font-family: var(--font-body);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: transform var(--dur-1) ease-out, box-shadow var(--dur-1) ease-out,
+    background var(--dur-1) ease-out, color var(--dur-1) ease-out;
+}
+html[data-theme="neo-brutalist"] .btn-primary { background: var(--blue-600); color: var(--ink-900); }
+html[data-theme="neo-brutalist"] .btn-danger { background: var(--coral-strong); color: var(--ink-900); }
+html[data-theme="neo-brutalist"] .btn-secondary { background: var(--surface); color: var(--ink-900); }
+html[data-theme="neo-brutalist"] .btn:hover:not(:disabled),
+html[data-theme="neo-brutalist"] .fab:hover {
+  transform: translate(-4px, -4px);
+  box-shadow: 10px 10px 0 var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .btn-primary:hover:not(:disabled),
+html[data-theme="neo-brutalist"] .btn-secondary:hover:not(:disabled) {
+  background: var(--yellow);
+  color: var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .btn:active:not(:disabled),
+html[data-theme="neo-brutalist"] .fab:active {
+  transform: translate(6px, 6px);
+  box-shadow: none;
+}
+html[data-theme="neo-brutalist"] .btn-sm { border-width: 2px; box-shadow: 3px 3px 0 var(--ink-900); }
+
+/* 输入：2–3px 黑边，聚焦加 4px 硬阴影不改变边框宽度 */
+html[data-theme="neo-brutalist"] .form-input,
+html[data-theme="neo-brutalist"] .form-select,
+html[data-theme="neo-brutalist"] .form-textarea {
+  min-height: 44px;
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink-900);
+  font-weight: 400;
+}
+html[data-theme="neo-brutalist"] .form-input:focus,
+html[data-theme="neo-brutalist"] .form-select:focus,
+html[data-theme="neo-brutalist"] .form-textarea:focus {
+  outline: none;
+  box-shadow: 4px 4px 0 var(--ink-900);
+}
+
+/* 分段 / 视图切换：黑边直角，选中荧光黄 */
+html[data-theme="neo-brutalist"] .seg,
+html[data-theme="neo-brutalist"] .view-switch { border: 3px solid var(--ink-900); background: var(--surface); border-radius: 0; }
+html[data-theme="neo-brutalist"] .seg-item.active,
+html[data-theme="neo-brutalist"] .view-switch button.active {
+  background: var(--yellow);
+  color: var(--ink-900);
+  box-shadow: none;
+}
+
+/* 进度条与勾选 */
+html[data-theme="neo-brutalist"] .todo-progress-bar {
+  height: 12px;
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+  background: var(--surface);
+}
+html[data-theme="neo-brutalist"] .todo-progress-fill { background: var(--blue-600); border-radius: 0; }
+html[data-theme="neo-brutalist"] .check-ui { border: 3px solid var(--ink-900); border-radius: 0; }
+
+/* 课表：3px 黑格线 + 课程块黑边 */
+html[data-theme="neo-brutalist"] .tt-table { background: transparent; }
+html[data-theme="neo-brutalist"] .tt-table th,
+html[data-theme="neo-brutalist"] .tt-table td,
+html[data-theme="neo-brutalist"] .grid-header,
+html[data-theme="neo-brutalist"] .grid-period-label,
+html[data-theme="neo-brutalist"] .grid-cell {
+  border-right-width: 3px;
+  border-bottom-width: 3px;
+  border-color: var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .course-block { border: 3px solid var(--ink-900); box-shadow: none; }
+html[data-theme="neo-brutalist"] .course-block .block-name { font-weight: 700; }
+
+/* 底栏选中：荧光黄块 + 黑边 */
+html[data-theme="neo-brutalist"] #bottom-tabs .btab.active .btab-icon {
+  border: 2px solid var(--ink-900);
+  border-radius: 0;
+  background: var(--yellow);
+  box-shadow: 3px 3px 0 var(--ink-900);
+}
+
+/* 主题选择：选中荧光黄 + 粉色阴影 */
+html[data-theme="neo-brutalist"] .theme-option.is-selected {
+  background: var(--yellow);
+  box-shadow: 8px 8px 0 var(--blue-600);
+}
+html[data-theme="neo-brutalist"] .theme-option:hover {
+  transform: translate(-4px, -4px);
+  box-shadow: 12px 12px 0 var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .settings-entry-icon,
+html[data-theme="neo-brutalist"] .home-empty-icon {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--ink-900);
+  border-radius: 0;
+  background: var(--purple);
+  color: var(--ink-900);
+}
+
+/* 弹层与 toast：黑边直角 */
+html[data-theme="neo-brutalist"] .modal,
+html[data-theme="neo-brutalist"] .confirm-dialog {
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+  box-shadow: 10px 10px 0 var(--ink-900);
+}
+html[data-theme="neo-brutalist"] .toast {
+  border: 3px solid var(--ink-900);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--ink-900);
+  font-weight: 700;
+}

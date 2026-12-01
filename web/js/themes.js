@@ -29,6 +29,24 @@ export const THEMES = [
     lightIcons: true,
     swatches: ['#1A1A1A', '#FF3333', '#FFCC00', '#FFFEF0'],
   },
+  {
+    id: 'liquid-glass',
+    name: '液态玻璃',
+    desc: '暖纸 · 悬浮玻璃与高光',
+    metaColor: '#F3F2ED',
+    statusBarColor: '#F3F2ED',
+    lightIcons: true,
+    swatches: ['#25414A', '#E4EFEB', '#F3F2ED', '#FFFFFF'],
+  },
+  {
+    id: 'neo-brutalist',
+    name: '新野兽派',
+    desc: '粗黑边 · 硬阴影 · 荧光撞色',
+    metaColor: '#FFFFFF',
+    statusBarColor: '#FFFFFF',
+    lightIcons: true,
+    swatches: ['#000000', '#FF006E', '#CCFF00', '#00D9FF'],
+  },
 ];
 
 export function getTheme(id) {
