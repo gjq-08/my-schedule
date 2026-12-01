@@ -48,7 +48,7 @@ function waitForResult(plugin) {
   });
 }
 
-// 打开原生教务页，等用户回到 App 后取结果（school: buaa | tju）
+// 打开原生教务页，等用户回到 App 后取结果（school: buaa | tju | bjtu）
 export async function startPortalImport(school = 'buaa') {
   const plugin = getPlugin();
   if (!plugin) return { ok: false, error: 'NOT_NATIVE' };
@@ -311,7 +311,7 @@ export function prepareImport(payload, ctx = {}) {
 
   return {
     result: {
-      format: payload?.source === 'tju' ? 'tju' : 'buaa',
+      format: payload?.source === 'tju' ? 'tju' : payload?.source === 'bjtu' ? 'bjtu' : 'buaa',
       courses: rows,
       warnings,
       diagnostic: payload?.diagnostic || null,

@@ -173,6 +173,24 @@ check('天大教师与教室不再串课',
 check('天大周次按位图解析', eq(tjuParsed?.courses?.find(c => c.name === '大学物理')?.weeks || [], [5, 7, 9, 11, 13, 15, 17, 19]));
 check('天大学期周数取实际最大周次', tjuParsed?.totalWeeks === 19);
 
+// --- BJTU schedule helpers ---
+const bjtu = require('./web/js/adapters/bjtu.js');
+check('北交大适配器导出周次与学期解析', typeof bjtu.parseBjtuWeeks === 'function' && typeof bjtu.parseBjtuTerm === 'function');
+check('北交大周次区间', eq(bjtu.parseBjtuWeeks?.('1-16周') || [], Array.from({ length: 16 }, (_, i) => i + 1)));
+check('北交大单双周', eq(bjtu.parseBjtuWeeks?.('1-16周(单)') || [], [1, 3, 5, 7, 9, 11, 13, 15]));
+check('北交大多段周次', eq(bjtu.parseBjtuWeeks?.('第1-8周,10-16周') || [], [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16]));
+const bjtuTerm = bjtu.parseBjtuTerm?.('2025-2026学年第一学期 当前第3周', new Date(2025, 8, 22, 12));
+check('北交大学期名与代码', bjtuTerm?.name === '2025-2026学年第一学期' && bjtuTerm?.code === '2025-2026-1');
+check('北交大由当前周估算开学日', bjtuTerm?.startMonday === '2025-09-08' && bjtuTerm?.estimated === true);
+const bjtuPayload = {
+  term: { code: '2026-2027-1', name: '2026-2027学年第一学期', startMonday: '2026-09-07', totalWeeks: 16 },
+  courses: [{ name: '高等数学', teacher: '张三', position: '思源楼101', day: 2, startSection: 1, endSection: 2, weeks: [1, 2, 3] }],
+  source: 'bjtu',
+};
+const bjtuPrepared = s.prepareImport(bjtuPayload, { semesters: sems, periodTimes });
+check('北交大课程进入预览', bjtuPrepared.result?.format === 'bjtu' && bjtuPrepared.result?.courses?.length === 1
+  && bjtuPrepared.result.courses[0].location === '思源楼101');
+
 // --- TJU section times & sync ---
 const sectionHtml = `<table id="manualArrangeCourseTable"><tbody>` +
   '<tr><td>第1节<br>08:30-09:15</td><td>第2节<br>09:20-10:05</td><td>第5节 13:30-14:15</td></tr>' +

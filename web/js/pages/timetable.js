@@ -732,7 +732,7 @@ function openImportEntry(sem, data) {
       </button>
       <button class="import-entry-card" data-mode="portal">
         <span class="import-entry-title">从教务导入</span>
-        <span class="import-entry-meta">北航 / 天大，自动读取课程安排</span>
+        <span class="import-entry-meta">北航 / 天大 / 北交大，自动读取课程安排</span>
       </button>
     </div>
     <div class="import-entry-note">教务导入需连接对应学校的校内网或 VPN，登录在教务页内手动完成，本 App 不保存账号密码。</div>
@@ -763,8 +763,12 @@ function openSchoolChooser(data) {
         <span class="import-entry-title">天大教务</span>
         <span class="import-entry-meta">EAMS，需连天大校园网或 VPN</span>
       </button>
+      <button class="import-entry-card" data-school="bjtu">
+        <span class="import-entry-title">北交大教务</span>
+        <span class="import-entry-meta">本科生教务，需连校园网或 VPN</span>
+      </button>
     </div>
-    <div class="import-entry-note">两所学校都需要在教务页内手动登录；天大登录含验证码。</div>
+    <div class="import-entry-note">各学校都需要在教务页内手动登录；天大登录含验证码。</div>
   `);
   modal.show();
   const body = modal.getContent();
@@ -776,14 +780,22 @@ function openSchoolChooser(data) {
     modal.close();
     openPortalIntro(data, 'tju');
   });
+  body.querySelector('[data-school="bjtu"]').addEventListener('click', () => {
+    modal.close();
+    openPortalIntro(data, 'bjtu');
+  });
 }
 
 function openPortalIntro(data, school) {
-  const isTju = school === 'tju';
-  const modal = new Modal(isTju ? '从天大教务导入' : '从北航教务导入', `
+  const meta = {
+    buaa: { title: '从北航教务导入', network: '校内网或北航 VPN', captcha: '' },
+    tju: { title: '从天大教务导入', network: '天大校园网或 VPN', captcha: '（含验证码）' },
+    bjtu: { title: '从北交大教务导入', network: '北交大校园网或 VPN', captcha: '' },
+  }[school] || { title: '从教务导入', network: '对应学校校园网或 VPN', captcha: '' };
+  const modal = new Modal(meta.title, `
     <div class="import-mode-hint">
-      · 需要连接${isTju ? '天大校园网或 VPN' : '校内网或北航 VPN'}<br>
-      · 登录在教务页内手动完成${isTju ? '（含验证码）' : ''}，本 App 不读取、不保存密码<br>
+      · 需要连接${meta.network}<br>
+      · 登录在教务页内手动完成${meta.captcha}，本 App 不读取、不保存密码<br>
       · 只读取课表，导入结束即清除登录状态
     </div>
     <div class="import-mode-hint">该功能为实验性，接口变动时可随时改用文件导入。</div>
@@ -830,7 +842,7 @@ async function runPortalImport(data, school) {
   openImportPreview(prepared.result, target, data, { newSemester: prepared.target.spec || null });
 }
 
-const FORMAT_LABEL = { xlsx: 'Excel (xlsx)', xls: 'Excel (xls)', csv: 'CSV', json: 'JSON', buaa: '北航教务', tju: '天大教务' };
+const FORMAT_LABEL = { xlsx: 'Excel (xlsx)', xls: 'Excel (xls)', csv: 'CSV', json: 'JSON', buaa: '北航教务', tju: '天大教务', bjtu: '北交大教务' };
 const PARITY_LABEL = { all: '', odd: '（单周）', even: '（双周）' };
 
 async function handleImportFile(file, sem, data) {

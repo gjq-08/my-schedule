@@ -1514,3 +1514,19 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 9. **发布**
    - 私有 Storage 已上传 `updates/android/my-schedule-4.25.apk` 与 `latest.json`；GitHub 发布 `v4.25`，附件 `my-schedule-v4.25.apk`。
    - 本机网络无法解析 `qoder.zone`，更新接口端到端下载校验待真机完成。
+
+## 85. 北交大 AA 教务适配器（2026-12-01，待发布）
+
+1. **来源**：参照 MIT 许可证的 [HFDLYS/BJTUselfService](https://github.com/HFDLYS/BJTUselfService) 的只读课表字段结构与页面流程；[bjtu.js](file:///C:/Users/admin/Desktop/某某的app/web/js/adapters/bjtu.js) 为独立 JS 实现，未复制其 Kotlin 代码。
+2. **入口**：`https://aa.bjtu.edu.cn/course_selection/courseselect/stuschedule/`；登录仍在 WebView 内手动完成，适配器只读取课表。教务入口与 SSO 域名加入 PortalActivity 的 origin 清理范围。
+3. **解析**：
+   - 表格首列为 7 个大节，右侧 7 列为星期一至星期日；每个大节映射为本机两个节次（1-2、3-4……13-14）。
+   - 课程块按第一个 `<br>` 拆出课程号与课名，教师取 `div[style*=max-width] i`，周次取同一区域文本，教室取 `span.text-muted`。
+   - 周次支持区间、多段、单双周；学期名和当前周从页面读取，开学日按当前周反推，未取得时按常见校历估算。
+   - 页面结构不认识时直接报错，不猜测课程名、节次或教师。
+4. **接入**：学校选择新增「北交大教务」；Web 侧支持 `source: bjtu` 与格式标签；原生 `PortalBridgePlugin`、`PortalActivity` 和标题/错误文案已接入。
+5. **测试**：
+   - `node test-portal.mjs` 54/54。
+   - 使用 linkedom 构造 BJTU 表格 DOM，验证 3 门课程的课程名、教师、教室、星期、节次和周次；单双周与多段周次正确。
+   - `./gradlew assembleDebug --offline` 通过，APK 内含 `assets/public/js/adapters/bjtu.js`。
+6. **未完成**：尚未使用真实 BJTU 账号验证；当前工程仍为 4.25/34，未打新版本、未更新线上清单。下一步是真机登录导入，通过后再发布 v4.26。
