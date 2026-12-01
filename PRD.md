@@ -1546,3 +1546,13 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
    - `node test-portal.mjs` 63/63，覆盖位图周次、教师去重、连续节次/周次合并、12 节作息边界、学期解析、完整 start 流程和预览格式。
    - `./gradlew assembleDebug --offline` 通过，APK 内含 `assets/public/js/adapters/cust.js`。
 6. **未完成**：尚未使用真实长理账号验证，未打新版本、未更新线上清单；当前工程仍为 4.25/34。下一步是真机登录导入，通过后再发布 v4.26。
+
+## 87. v4.26 北交大与长春理工教务导入发布（2026-12-01）
+
+1. **新增学校**：设置 → 导入课表 → 从教务导入新增「北交大教务」和「长春理工教务」，共支持北航、天大、北交大、长春理工四所学校。
+2. **北交大**：`aa.bjtu.edu.cn/course_selection/courseselect/stuschedule/` 表格解析，7 个大节映射为 14 个小节，支持教师、教室、星期、周次；见 §85。
+3. **长春理工**：`kbpro.cust.edu.cn/Schedule/` 的 `scheduleInfo` / `getSchedulejson` 接口解析，位图周次、连续节次合并、12 节作息同步；见 §86。
+4. **回归**：`node test-portal.mjs` 63/63；`./gradlew assembleDebug --offline` 通过；L3 审查无问题；APK 内四个适配器齐全，种子集合全为 0，签名 `3ed6f40a…640be4`。
+5. **产物**：`我的日程-v4.26.apk` 5,012,416 B，SHA-256 `e8adacbd0ed898619a800bc121b18273aea635baf7c5f4ee4d501ea51e8484e8`，`versionCode 35` / `versionName 4.26`。
+6. **更新服务**：已上传 `updates/android/my-schedule-4.26.apk` 与 `latest.json`；接口以 `versionCode=34` 请求返回 v4.26，以 `versionCode=35` 请求返回 `{update:false}`；下载字节与 SHA-256 一致。
+7. **待真机复验**：北交大、长春理工均尚未用真实账号导入；需确认登录、课表预览、教师/地点/节次/周次和作息同步。

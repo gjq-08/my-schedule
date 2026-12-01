@@ -1,9 +1,9 @@
 {
-  "versionCode": 34,
-  "versionName": "4.25",
-  "notes": "首页长老师名自动换行，修复左右晃动\n日程标签新增「合并同名标签」，日程自动归到使用最多的标签\n四套主题完成独立 UI 改造：柔和工具风、漫画、液态玻璃、新野兽派",
-  "apkObjectPath": "updates/android/my-schedule-4.25.apk",
-  "sha256": "a624aa8562d7b797623c9d03f9da3bdab053fa300c9dbc3038b0da617b4d0b5d",
-  "size": 4999524,
+  "versionCode": 35,
+  "versionName": "4.26",
+  "notes": "新增北交大、长春理工教务导入\n支持课表解析、周次合并与作息同步\n保留空白数据、五套主题、四个小组件和内更新",
+  "apkObjectPath": "updates/android/my-schedule-4.26.apk",
+  "sha256": "e8adacbd0ed898619a800bc121b18273aea635baf7c5f4ee4d501ea51e8484e8",
+  "size": 5012416,
   "publishedAt": "2026-12-01"
 }
