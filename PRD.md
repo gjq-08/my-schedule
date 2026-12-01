@@ -1556,3 +1556,4 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 5. **产物**：`我的日程-v4.26.apk` 5,012,416 B，SHA-256 `e8adacbd0ed898619a800bc121b18273aea635baf7c5f4ee4d501ea51e8484e8`，`versionCode 35` / `versionName 4.26`。
 6. **更新服务**：已上传 `updates/android/my-schedule-4.26.apk` 与 `latest.json`；接口以 `versionCode=34` 请求返回 v4.26，以 `versionCode=35` 请求返回 `{update:false}`；下载字节与 SHA-256 一致。
 7. **待真机复验**：北交大、长春理工均尚未用真实账号导入；需确认登录、课表预览、教师/地点/节次/周次和作息同步。
+8. **GitHub Release**：已发布 `v4.26`（Latest），附件 `my-schedule-v4.26.apk`；GitHub 返回的 digest 与实际下载 SHA-256 均为 `e8adacbd…48e8`，与更新服务 APK 一致。
