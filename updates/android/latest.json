@@ -1,9 +1,9 @@
 {
-  "versionCode": 33,
-  "versionName": "4.24",
-  "notes": "新增漫画风格、液态玻璃、新野兽派三套主题，设置→外观可切换\n五套主题均支持系统栏联动，切换立即生效并记住选择\n其余稳定性修复与四个桌面小组件保持不变",
-  "apkObjectPath": "updates/android/my-schedule-4.24.apk",
-  "sha256": "0d30b143e5865502182a0c76ebd7f35938a41eb87650c1cdbf72e1b40ea01248",
-  "size": 4995163,
+  "versionCode": 34,
+  "versionName": "4.25",
+  "notes": "首页长老师名自动换行，修复左右晃动\n日程标签新增「合并同名标签」，日程自动归到使用最多的标签\n四套主题完成独立 UI 改造：柔和工具风、漫画、液态玻璃、新野兽派",
+  "apkObjectPath": "updates/android/my-schedule-4.25.apk",
+  "sha256": "a624aa8562d7b797623c9d03f9da3bdab053fa300c9dbc3038b0da617b4d0b5d",
+  "size": 4999524,
   "publishedAt": "2026-12-01"
 }

@@ -262,6 +262,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); color: var(--ink-900); line-heig
   margin: 0 auto;
   padding: 18px var(--gutter) 24px;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }

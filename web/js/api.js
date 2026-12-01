@@ -82,6 +82,10 @@ export async function deleteTag(id) {
   return store.deleteTag(id);
 }
 
+export async function mergeSameNameTags() {
+  return store.mergeSameNameTags();
+}
+
 // Holidays
 export async function fetchHolidays() {
   return store.listHolidays();

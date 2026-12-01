@@ -375,10 +375,17 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  min-width: 0;
   margin-top: 1px;
   font-size: var(--fs-xs);
   color: var(--ink-400);
   line-height: 1.45;
+}
+.tl-meta > span {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .tl-tag { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-500); }
 

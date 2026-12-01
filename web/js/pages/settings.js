@@ -2,7 +2,7 @@
 // 运行时数据一律读存储；config 的 PERIOD_TIMES 仅作"恢复默认"模板。
 import { PERIOD_TIMES, MAX_PERIOD, TAG_COLORS } from '../config.js';
 import { escapeHtml, showToast, showConfirm, Modal } from '../ui.js';
-import { createSemester, updateSemester, deleteSemester, updatePeriodTimes, createHoliday, deleteHoliday, createTag, updateTag, deleteTag } from '../api.js';
+import { createSemester, updateSemester, deleteSemester, updatePeriodTimes, createHoliday, deleteHoliday, createTag, updateTag, deleteTag, mergeSameNameTags } from '../api.js';
 import { playReminderSound } from '../audio.js';
 import { loadData } from '../app.js';
 import { getMeta, getSemesters, getPeriodTimes, getHolidays, listCourses, listTags } from '../store.js';
@@ -365,15 +365,30 @@ export async function openSettingsModal(data) {
     for (const a of (data.activities || [])) {
       if (a.tag_id) counts[a.tag_id] = (counts[a.tag_id] || 0) + 1;
     }
+    const byName = new Map();
+    for (const t of tags) {
+      const key = String(t.name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+      if (!key) continue;
+      if (!byName.has(key)) byName.set(key, []);
+      byName.get(key).push(t);
+    }
+    const dupGroups = [...byName.values()].filter(g => g.length > 1);
     page.innerHTML = `
       <div class="settings-section">
         ${settingsGuide('标签怎么用', '标签用来给日程分类，可在日程表单里选择。改名和换色会同步到所有已使用的日程。', [
           '删除标签不会删除日程，只会把日程变回「无标签」。',
           '颜色会显示在日程列表和首页时间线的左侧圆点上。',
+          '同名标签可以一键合并，日程会自动归到使用最多的那个标签。',
         ])}
       </div>
       <div class="settings-section">
         <div class="section-title">已有标签</div>
+        ${dupGroups.length ? `
+          <div class="settings-actions">
+            <button class="btn btn-secondary btn-sm" id="merge-tags-btn">合并同名标签（${dupGroups.length} 组）</button>
+          </div>
+          <p class="settings-hint">合并后相关日程会归到使用最多的那个标签，颜色以它为准；此操作不可撤销。</p>
+        ` : ''}
         <div id="tag-list">
           ${tags.length ? tags.map(t => `
             <div class="semester-item">
@@ -391,6 +406,19 @@ export async function openSettingsModal(data) {
       </div>
     `;
     page.querySelector('#add-tag-btn').addEventListener('click', () => openTagForm(null));
+    page.querySelector('#merge-tags-btn')?.addEventListener('click', () => {
+      const removable = dupGroups.reduce((n, g) => n + g.length - 1, 0);
+      showConfirm(`发现 ${dupGroups.length} 组同名标签，合并后可减少 ${removable} 个。相关日程会归到使用最多的那个标签，颜色以它为准。继续吗？`, async () => {
+        try {
+          const res = await mergeSameNameTags();
+          showToast(`已合并 ${res.groups} 组，更新 ${res.updated} 条日程`, 'success');
+          await loadData();
+          renderTags(page);
+        } catch (err) {
+          showToast('合并失败：' + (err.code || err.message || '未知错误'), 'error');
+        }
+      });
+    });
     page.querySelectorAll('[data-edit]').forEach(btn => {
       btn.addEventListener('click', () => openTagForm(tags.find(t => t.id === btn.dataset.edit)));
     });

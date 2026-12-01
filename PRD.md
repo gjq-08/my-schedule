@@ -1476,3 +1476,41 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
    - 私有 Storage 已上传 `updates/android/my-schedule-4.24.apk`（4,995,163 B，SHA-256 `0d30b143…1248`）与 `latest.json`（472 B），上传返回值与本地一致。
    - GitHub 已发布 `v4.24`，附件为 `my-schedule-v4.24.apk`。
    - 本机网络无法解析 `qoder.zone`，更新接口的端到端下载校验待可联网环境或真机完成。
+
+## 84. v4.25 主题独立设计、首页溢出修复与同名标签合并（2026-12-01）
+
+1. **背景**：四套非默认主题此前主要靠颜色区分；同时首页长老师名会撑出横向滚动，标签管理缺少清理重复标签的手段。
+
+2. **主题独立设计**
+   - **柔和工具风**：章节色条、胶囊元信息与筛选、待办承载卡、日程分组卡、课表浅色表头。
+   - **漫画风格**：封面式页头、反白章节条、墨块时间、反白课表表头、带分隔线的期号底栏。
+   - **液态玻璃**：悬浮胶囊顶栏、大圆角实体卡片、无边框分组表、圆形图标与胶囊按钮。
+   - **新野兽派**：反色黑白导航、黑色日程板、荧光黄章节条、荧光粉主卡、直角硬阴影。
+   - 默认主题「活力晴空蓝」未改动；主题名称、切换逻辑与持久化不变。
+
+3. **首页溢出修复**
+   - [pages.css](file:///C:/Users/admin/Desktop/某某的app/web/css/pages.css) 的 `.tl-meta` 增加 `min-width: 0`，子项允许 `overflow-wrap: anywhere` 换行；`#page-content` 增加 `overflow-x: hidden` 兜底。390px 视口下 `scrollWidth === clientWidth === 390`。
+
+4. **合并同名标签**
+   - [store.js](file:///C:/Users/admin/Desktop/某某的app/web/js/store.js) 新增 `mergeSameNameTags()`：按名称归一化（去首尾空格、合并空格、忽略大小写）分组，保留使用最多（同数时最早）的标签，其余标签下的日程改挂到保留标签后删除多余标签。
+   - [settings.js](file:///C:/Users/admin/Desktop/某某的app/web/js/pages/settings.js) 标签管理新增「合并同名标签（N 组）」按钮，确认后刷新数据与计数；无重复标签时不显示。
+
+5. **回归**
+   - `node test-store.mjs` 88/88；`node test-first-run.mjs` 41/41。
+   - headless Edge 390×844：长老师名换行且页面无横向滚动；2 个同名标签合并为 1 个，3 条日程归到使用最多的标签，计数显示 3 / 1，按钮消失并提示「已合并 1 组，更新 1 条日程」。
+   - 四套主题的首页、课表、日程、待办、倒计日、设置页逐页截图核对。
+
+6. **构建核验**
+   - `versionCode 34` / `versionName 4.25`；APK 内 `themes.css` 55,428 B、`store.js` 20,796 B、`settings.js` 47,192 B；签名仍为 `3ed6f40a…640be4`，可覆盖安装。
+
+7. **产物**
+   - `我的日程-v4.25.apk` 4,999,524 B，SHA-256 `a624aa8562d7b797623c9d03f9da3bdab053fa300c9dbc3038b0da617b4d0b5d`。
+
+8. **待真机复验**
+   - 导入含超长教师名的课表，确认首页不再左右晃动。
+   - 在真实数据上执行合并同名标签，确认日程归属与计数正确。
+   - 五套主题切换后的系统栏联动与液态玻璃模糊降级。
+
+9. **发布**
+   - 私有 Storage 已上传 `updates/android/my-schedule-4.25.apk` 与 `latest.json`；GitHub 发布 `v4.25`，附件 `my-schedule-v4.25.apk`。
+   - 本机网络无法解析 `qoder.zone`，更新接口端到端下载校验待真机完成。

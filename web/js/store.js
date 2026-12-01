@@ -400,6 +400,52 @@ export function deleteTag(id) {
   return { ok: true };
 }
 
+// 合并同名标签：按名称归一化分组，保留使用最多（同数时最早创建）的标签，
+// 其余标签下的日程改挂到保留标签，然后删除多余标签。
+export function mergeSameNameTags() {
+  const data = read();
+  const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const usage = new Map();
+  data.activities.forEach(a => {
+    if (a.tag_id) usage.set(a.tag_id, (usage.get(a.tag_id) || 0) + 1);
+  });
+
+  const groups = new Map();
+  data.tags.forEach((t, index) => {
+    const key = norm(t.name);
+    if (!key) return;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ tag: t, index });
+  });
+
+  let mergedGroups = 0;
+  let removed = 0;
+  let updated = 0;
+  const drop = new Set();
+
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    group.sort((a, b) => (usage.get(b.tag.id) || 0) - (usage.get(a.tag.id) || 0) || a.index - b.index);
+    const keep = group[0].tag;
+    for (const item of group.slice(1)) {
+      drop.add(item.tag.id);
+      removed++;
+    }
+    data.activities.forEach(a => {
+      if (drop.has(a.tag_id)) {
+        a.tag_id = keep.id;
+        updated++;
+      }
+    });
+    mergedGroups++;
+  }
+
+  if (!mergedGroups) return { groups: 0, removed: 0, updated: 0 };
+  data.tags = data.tags.filter(t => !drop.has(t.id));
+  write(data);
+  return { groups: mergedGroups, removed, updated };
+}
+
 // === Semesters ===
 function validateSemester(body) {
   if (!body || typeof body !== 'object') fail('invalid_body');
