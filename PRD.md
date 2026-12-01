@@ -1416,6 +1416,7 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
    - **标签管理**：设置 → 学习安排 → 标签管理，支持新建、改名、换色、删除；显示使用条数；删除只把日程的 `tag_id` 置空，不删日程。
    - **每周重复日程**：新建日程时可选“每周重复 + 重复至”，按 7 天步进生成独立实例（最多 52 条），共用 `series_id`；列表与首页显示“每周”标记；单条可单独改/删，编辑时可“删除整个重复系列”。提醒、组件、备份对每条实例正常生效。
    - **长按快捷方式**：Android 静态快捷方式“新建待办 / 新建日程”（`res/xml/shortcuts.xml` + 两个矢量图标）；冷启动由 [SystemBridgePlugin.java](file:///C:/Users/admin/Desktop/某某的app/android-app/android/app/src/main/java/com/hzq/schedule/SystemBridgePlugin.java) 的 `getLaunchAction` 取出，热启动由 [MainActivity.java](file:///C:/Users/admin/Desktop/某某的app/android-app/android/app/src/main/java/com/hzq/schedule/MainActivity.java) 经 `SystemBridge` 事件转发，Web 端直接打开对应新建表单。低于 Android 7.1 自动忽略。
+   - **主题切换**：设置 → 外观 → 主题风格，可在「活力晴空蓝」（默认，不变）与「柔和工具风」之间手动切换，点选立即生效并持久化；首屏由 [index.html](file:///C:/Users/admin/Desktop/某某的app/web/index.html) 内联脚本预设 `data-theme` 防闪色。[themes.css](file:///C:/Users/admin/Desktop/某某的app/web/css/themes.css) 以 `html[data-theme="soft-utility"]` 覆盖全部设计 token（深海青 #2D5B63、薄荷/杏色状态色、12–20px 圆角、Mist 卡片+15% 描边、字重 ≤600、64px 底栏），关键文字对比度 4.9–11.1:1；吉祥物改用 `--mascot-blue`，默认主题仍为 #2878D0。系统栏颜色经新增的 `SystemBridge.setSystemBars` 按主题切换并写入偏好，冷启动复用。
 
 4. **兼容性**
    - 旧备份无需改格式：`holidays` 已存在；旧日程无 `series_id` 时按普通日程处理，编辑时置空。
@@ -1426,16 +1427,23 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
    - `node test-store.mjs` 88/88（新增标签更新、节假日增删/去重、系列整组删除、损坏数据保留用例；修正过期的教师长度与 `semester_id` 夹具）。
    - `node test-first-run.mjs` 41/41；`node test-portal.mjs` 47/47。
    - headless Edge（CDP）19/19：首页待办勾选写入并广播、节假日增删、标签增改删、每周重复生成 5 条并按周递进/整组删除、假期“下一项”找到日程、缺时间提醒被拦下、快捷方式冷启动打开新建待办；412px 与 1200px 布局截图核对，无运行时错误。
+   - 主题回归：headless Edge 在 390×844 下核对默认主题与柔和工具风的首页、课表、日程、待办、倒计日、设置外观页；切换立即生效、刷新后保持、可切回默认；关键文字对比度 4.9–11.1:1，控制台 0 错误。StyleKit lint 的 `violations` 为 0，但因本项目使用语义化 CSS 而非 Tailwind，required 类检查为结构性不适用（未强行引入 Tailwind）。
 
 6. **构建核验**
    - `versionCode 32` / `versionName 4.23`；APK 内 `app.js` 含 `initShortcuts`、`activities.js` 含 `weeklyDates`、`store.js` 含 `createHoliday`；`res/xml/shortcuts.xml` 与两个快捷方式图标已打包。
+   - 主题资源已入包：`assets/public/css/themes.css`、`js/theme.js`、`js/themes.js`；`SystemBridgePlugin` 含 `setSystemBars`，`MainActivity` 按偏好恢复系统栏。
    - Manifest 的 `MainActivity` 已声明 `android.app.shortcuts`；签名仍为 `3ed6f40a…640be4`，可覆盖安装。
 
 7. **产物**
-   - `我的日程-v4.23.apk` 4,980,735 B，SHA-256 `eb6a83c57404009ad3a3995eb0dc270cb343e805e603fe9c62a11f6ea13bac7d`。
+   - `我的日程-v4.23.apk` 5,019,490 B，SHA-256 `68d5aaeca0b12e5e9b3cfca4ef818db3d4bd13371927f217bdcb290064ee3066`。
 
 8. **待真机复验**
    - 长按桌面图标出现两个快捷方式，分别打开“新建待办 / 新建日程”。
    - 首页勾选一条带提醒的待办后，到点不再提醒；桌面待办组件同步消失。
    - 添加节假日（如 12 月 25 日）后，当天课表显示“休”，首页出现假期提示，重启 App 仍保留。
    - 跨天（整晚挂后台）后回到 App，首页日期与课表“今天”已更新。
+   - 设置 → 外观切换「柔和工具风」后，全站配色与系统栏同步变化，重启 App 仍保持；切回「活力晴空蓝」恢复原样。
+
+9. **发布**
+   - v4.23 APK 与清单已上传私有 Storage：`updates/android/my-schedule-4.23.apk`（5,019,490 B，SHA-256 `68d5aaec…3066`）、`updates/android/latest.json`（520 B）。
+   - 本机网络无法解析 `qoder.zone`，更新接口的端到端下载校验待可联网环境或真机完成。

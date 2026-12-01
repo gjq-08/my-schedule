@@ -1,9 +1,9 @@
 {
-  "versionCode": 31,
-  "versionName": "4.22",
-  "notes": "天大教务导入同步学校作息，修复课程时间显示\n课表显示起止时间、下一项组件显示地点、今日概览可滚动并优化长课名",
-  "apkObjectPath": "updates/android/my-schedule-4.22.apk",
-  "sha256": "49f50f942ebfaaff52cd70817e951343c4c93852cc40f215dc5b5897a358fb4b",
-  "size": 4970706,
-  "publishedAt": "2026-11-30"
+  "versionCode": 32,
+  "versionName": "4.23",
+  "notes": "新增主题切换，可在设置→外观选择活力晴空蓝或柔和工具风\n柔和工具风：深海青主色、薄荷与杏色状态色、更柔和的卡片描边\n同时包含节假日、标签管理、每周重复日程、长按快捷方式与稳定性修复",
+  "apkObjectPath": "updates/android/my-schedule-4.23.apk",
+  "sha256": "68d5aaeca0b12e5e9b3cfca4ef818db3d4bd13371927f217bdcb290064ee3066",
+  "size": 5019490,
+  "publishedAt": "2026-12-01"
 }
