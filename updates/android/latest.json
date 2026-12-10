@@ -1,9 +1,9 @@
 {
-  "versionCode": 36,
-  "versionName": "4.27",
-  "notes": "新野兽派状态栏改为黑底白色图标\n节假日支持开始和结束日期，可一次添加多天\n保留四校教务导入、五套主题、四个小组件和内更新",
-  "apkObjectPath": "updates/android/my-schedule-4.27.apk",
-  "sha256": "b1b800ba60fb2df61b88e5d0cbd1739d1d88c51110dcfb863d2d63d47ed39767",
-  "size": 5012807,
-  "publishedAt": "2026-12-01"
+  "versionCode": 37,
+  "versionName": "4.28",
+  "notes": "新增「打卡」：可自建主题，按每天或指定星期记录\n支持坚持时打卡、破功时记录两种方式，查看连续、最长与完成率\n月历可补记，主题可归档恢复，首页新增今日打卡\n备份包含打卡数据；保留五套主题、四校教务导入、四个小组件与内更新",
+  "apkObjectPath": "updates/android/my-schedule-4.28.apk",
+  "sha256": "0c44b85ed48a46a041a1aae5c04a79cfd0ad8f020ffb86248f1fa8428cb38661",
+  "size": 5033459,
+  "publishedAt": "2026-12-10"
 }

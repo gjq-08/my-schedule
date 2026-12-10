@@ -1559,7 +1559,7 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 7. **待真机复验**：北交大、长春理工均尚未用真实账号导入；需确认登录、课表预览、教师/地点/节次/周次和作息同步。
 8. **GitHub Release**：已发布 `v4.26`（Latest），附件 `my-schedule-v4.26.apk`；GitHub 返回的 digest 与实际下载 SHA-256 均为 `e8adacbd…48e8`，与更新服务 APK 一致。
 
-## 88. v4.27 新野兽派状态栏与节假日区间（2026-12-01，待发布）
+## 88. v4.27 新野兽派状态栏与节假日区间（2026-12-01，已发布）
 
 1. **新野兽派状态栏**：该主题顶栏和底栏为黑底，原 `lightIcons: true` 会在黑底上使用深色系统图标，状态栏看起来像消失。已改为 `statusBarColor: #000000`、`metaColor: #000000`、`lightIcons: false`，黑底配白色状态栏/导航栏图标。
 2. **节假日区间**：节假日新增可选 `end_date`；`getHolidayName` 现在判断 `date ≤ 目标日期 ≤ end_date`，首页提示、课表「休」和停课过滤覆盖整段假期。旧的单日节假日无需迁移。
@@ -1569,7 +1569,7 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
 6. **待真机复验**：确认新野兽派状态栏图标可见，以及多日节假日从开始到结束均显示「休」并隐藏课程。
 7. **GitHub Release**：已发布 `v4.27`（Latest），附件 `my-schedule-v4.27.apk`；GitHub digest 与实际下载 SHA-256 均为 `b1b800ba…9767`，与更新服务 APK 一致。
 
-## 89. v4.28 打卡（2026-12-10，Web 已实现，待真机与打包）
+## 89. v4.28 打卡（2026-12-10，已发布）
 
 1. **背景与目标**：现有 5 个 Tab 覆盖课程、日程、待办与倒计日，缺少长期坚持类目标的入口。新增「打卡」：用户自建主题，按每天或指定星期记录「坚持」或「破功」，查看当前连续、最长连续、累计与比率，并在首页速览。数据只存本机并纳入现有备份，不引入云端、账号或联网依赖。
 
@@ -1681,4 +1681,10 @@ localStorage 仍是唯一数据源。Web 侧生成未来 7 天快照（复用 `d
     - 鼓励文案改为短句和事实数字，里程碑只保留 1/7/30/100/365；普通勾选不弹 toast，破功记录与撤销才提示。
     - 回归：`node test-checkin.mjs` 118/118；`test-store.mjs` 93/93、`test-first-run.mjs` 41/41、`test-migration.mjs` 25/25、`test-portal.mjs` 63/63。headless Edge 390×844 打卡交互 49/49（两种记录方式、破功确认与撤销、月历补记、归档恢复、首页速览、备份入口、控制台零错误）；另核对默认主题与新野兽派的列表、详情、表单截图。
     - 备份实测：导出包含打卡主题与记录；旧备份不含 `checkins` 时，覆盖导入后本机打卡仍保留。
-    - 未完成：尚未提升 `versionCode`、打 v4.28 APK、更新线上清单与 GitHub Release；真机复验待做。
+    - 未完成：真机复验待做。
+
+12. **发布（2026-12-10）**
+    - 产物：`我的日程-v4.28.apk` 5,033,459 B，SHA-256 `0c44b85ed48a46a041a1aae5c04a79cfd0ad8f020ffb86248f1fa8428cb38661`，`versionCode 37` / `versionName 4.28`。`aapt2` 复核包名 `com.hzq.schedule`、版本号与嵌入资源（`checkin.css`、`checkin-core.js`、`pages/checkin.js`）；签名仍为 `3ed6f40a…640be4`，可覆盖安装。
+    - 更新服务：已上传 `updates/android/my-schedule-4.28.apk`（5,033,459 B，SHA-256 `0c44…8661`）与 `updates/android/latest.json`（576 B）；接口以 `versionCode=36` 请求返回 v4.28，以 `37` 请求返回 `{update:false}`；签名下载的字节数与 SHA-256 与清单一致。
+    - GitHub Release：已发布 `v4.28`（Latest），附件 `my-schedule-v4.28.apk`；GitHub digest 与实际下载 SHA-256 均为 `0c44…8661`。
+    - 待真机复验：覆盖安装后「打卡」Tab、两种记录方式、月历补记、归档恢复与首页卡片正常，原有课程、日程、待办、倒计日数据保留。
