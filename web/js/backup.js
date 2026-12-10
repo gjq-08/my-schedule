@@ -78,9 +78,10 @@ export function validateBackup(obj) {
   if (p.todos != null && !Array.isArray(p.todos)) throw new Error('备份中的待办数据格式不对');
   if (p.countdowns != null && !Array.isArray(p.countdowns)) throw new Error('备份中的倒计日数据格式不对');
   if (p.checkins != null) {
-    if (typeof p.checkins !== 'object' || Array.isArray(p.checkins)) throw new Error('备份中的打卡数据格式不对');
-    if (p.checkins.themes != null && !Array.isArray(p.checkins.themes)) throw new Error('备份中的打卡主题格式不对');
-    if (p.checkins.records != null && (typeof p.checkins.records !== 'object' || Array.isArray(p.checkins.records))) throw new Error('备份中的打卡记录格式不对');
+    if (typeof p.checkins !== 'object' || Array.isArray(p.checkins)) throw new Error('备份中的习惯数据格式不对');
+    if (p.checkins.habits != null && !Array.isArray(p.checkins.habits)) throw new Error('备份中的习惯格式不对');
+    if (p.checkins.themes != null && !Array.isArray(p.checkins.themes)) throw new Error('备份中的习惯格式不对');
+    if (p.checkins.records != null && (typeof p.checkins.records !== 'object' || Array.isArray(p.checkins.records))) throw new Error('备份中的习惯记录格式不对');
   }
   if (p.reminderSettings != null && (typeof p.reminderSettings !== 'object' || Array.isArray(p.reminderSettings))) throw new Error('备份中的提醒设置格式不对');
   if (p.localMeta != null && (typeof p.localMeta !== 'object' || Array.isArray(p.localMeta))) throw new Error('备份中的元数据格式不对');
@@ -98,8 +99,12 @@ export function previewCounts(p) {
     tags: (ad.tags || []).length,
     todos: (p.todos || []).length,
     countdowns: (p.countdowns || []).length,
-    checkinThemes: (p.checkins?.themes || []).length,
-    checkinRecords: Object.values(p.checkins?.records || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0),
+    checkinHabits: (p.checkins?.habits || p.checkins?.themes || []).length,
+    checkinRecords: Object.values(p.checkins?.records || {}).reduce((n, item) => {
+      if (Array.isArray(item)) return n + item.length;
+      if (item && typeof item === 'object') return n + Object.keys(item).length;
+      return n;
+    }, 0),
   };
 }
 
@@ -110,7 +115,7 @@ export function applyBackup(p) {
   else localStorage.removeItem('localMeta');
   localStorage.setItem('todos', JSON.stringify(p.todos || []));
   localStorage.setItem('countdowns', JSON.stringify(p.countdowns || []));
-  // 旧备份没有 checkins 时保留本机打卡，避免恢复旧文件把打卡清空
+  // 旧备份没有 checkins 时保留本机习惯，避免恢复旧文件把习惯清空
   if (p.checkins != null) localStorage.setItem('checkins', JSON.stringify(p.checkins));
   if (p.reminderSettings != null) localStorage.setItem('reminderSettings', JSON.stringify(p.reminderSettings));
   else localStorage.removeItem('reminderSettings');

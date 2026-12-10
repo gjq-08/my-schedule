@@ -3,6 +3,9 @@
 import { getTodayStr } from './date.js';
 import { loadTodos, isTodoCompleted } from './pages/todos.js';
 import { showToast } from './ui.js';
+import {
+  normalizeCheckinData, isScheduled, computeStats, targetLabel, weekStart, addDays as addDayStr,
+} from './checkin-core.js';
 
 const REMINDER_WINDOW_DAYS = 30;
 const SCHEDULE_BATCH = 50;
@@ -136,6 +139,42 @@ export function buildReminderList(data, todayStr, now) {
         channelId: channelIdFor('activity', settings.activity),
         extra: { page: 'activities', source: 'activity', refId: act.id },
       });
+    }
+  }
+
+  // 习惯提醒沿用待办通知权限；暂停、休息、归档和当天已完成时跳过
+  if (settings.todo.notify) {
+    let checkinData = null;
+    try {
+      checkinData = normalizeCheckinData(JSON.parse(localStorage.getItem('checkins') || 'null'));
+    } catch {
+      checkinData = normalizeCheckinData(null);
+    }
+    const currentWeekStart = weekStart(todayStr);
+    for (const habit of checkinData.habits) {
+      if (habit.archived_at || !habit.reminder_time) continue;
+      const records = checkinData.records[habit.id] || {};
+      const stats = computeStats(habit, records, todayStr);
+      for (let i = 0; i <= REMINDER_WINDOW_DAYS; i++) {
+        const dateStr = addDayStr(todayStr, i);
+        if (!isScheduled(habit, dateStr)) continue;
+        const inThisWeek = dateStr >= currentWeekStart && dateStr <= addDayStr(currentWeekStart, 6);
+        if (inThisWeek && stats.weekMet && habit.kind === 'build' && stats.unit === 'week') continue;
+        if (dateStr === todayStr) {
+          if (habit.kind === 'build' && stats.todayStatus === 'done') continue;
+          if (habit.kind === 'quit' && (stats.todayStatus === 'slip' || stats.todayStatus === 'over')) continue;
+        }
+        const at = remindAt(dateStr, habit.reminder_time, 0, now);
+        if (!at) continue;
+        items.push({
+          id: notificationId('habit', habit.id, dateStr),
+          title: `习惯：${habit.name}`,
+          body: `${dateStr === todayStr ? '今天' : dateStr} ${habit.reminder_time} · ${targetLabel(habit)}`,
+          at,
+          channelId: channelIdFor('todo', settings.todo),
+          extra: { page: 'checkin', source: 'habit', refId: habit.id },
+        });
+      }
     }
   }
 

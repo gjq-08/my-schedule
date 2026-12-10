@@ -69,6 +69,7 @@ async function loadData() {
     requestReminderSync(state.data);
     initWidgetBridge({ navigate: switchTab }).catch(() => {});
     initShortcuts().catch(() => {});
+    import('./checkin-bridge.js').then(m => m.ensureHabitTodos()).catch(() => {});
     scheduleUpdateCheck();
     if (imported) {
       const c = imported.counts;

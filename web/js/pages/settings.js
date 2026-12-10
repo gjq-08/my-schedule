@@ -24,7 +24,7 @@ import { ICON_BELL, ICON_CALENDAR, ICON_CLOCK, ICON_ARCHIVE, ICON_WIDGETS, ICON_
 import { checkForUpdates, getCurrentVersion, isUpdateNative } from '../update.js';
 import { THEMES } from '../themes.js';
 import { applyTheme, currentThemeId } from '../theme.js';
-import { getCheckinSummaryForSettings } from './checkin.js';
+import { getCheckinSummaryForSettings } from '../checkin-store.js';
 
 const SETTINGS_MODULES = [
   { key: 'appearance', group: '外观', title: '主题风格', desc: '界面配色与整体风格', icon: ICON_PALETTE },
@@ -619,6 +619,7 @@ export async function openSettingsModal(data) {
         ${reminderToggle('todo', 'sound', '铃声', rs.todo.sound)}
         ${reminderToggle('todo', 'vibrate', '振动', rs.todo.vibrate)}
         ${reminderToggle('todo', 'notify', '系统通知', rs.todo.notify)}
+        <p class="settings-hint">习惯提醒也使用这组设置；暂停、休息和已归档时不会提醒。</p>
       </div>
       <div class="settings-section">
         <div class="section-title">测试</div>
@@ -754,7 +755,7 @@ export async function openSettingsModal(data) {
   function renderBackup(page) {
     page.innerHTML = `
       <div class="settings-section">
-        ${settingsGuide('备份与恢复怎么用', '备份文件包含课程、日程、待办、倒计日、打卡和提醒设置，适合换机或重装前保存。', [
+        ${settingsGuide('备份与恢复怎么用', '备份文件包含课程、日程、待办、倒计日、习惯和提醒设置，适合换机或重装前保存。', [
           '先点「导出备份」，把 JSON 文件保存到网盘或手机文件里。',
           '新手机安装 App 后点「导入备份」，选择刚才的文件。',
           '导入会覆盖本机现有数据，操作前请先确认文件来源。',
@@ -808,9 +809,9 @@ export async function openSettingsModal(data) {
         ${row('标签', `${c.tags} 个`)}
         ${row('待办', `${c.todos} 项`)}
         ${row('倒计日', `${c.countdowns} 个`)}
-        ${row('打卡', `${c.checkinThemes} 个主题 · ${c.checkinRecords} 条记录`)}
+        ${row('习惯', `${c.checkinHabits} 个 · ${c.checkinRecords} 天记录`)}
       </div>
-      ${payload.checkins == null ? '<p class="settings-hint">这份备份不含打卡数据，导入后本机打卡会保留。</p>' : ''}
+      ${payload.checkins == null ? '<p class="settings-hint">这份备份不含习惯数据，导入后本机习惯会保留。</p>' : ''}
       <div style="display:flex;gap:8px;margin-top:18px">
         <button class="btn btn-danger" id="confirm-import-btn" style="flex:1">覆盖导入</button>
         <button class="btn btn-secondary" id="cancel-import-btn" style="flex:1">取消</button>
@@ -842,7 +843,7 @@ export async function openSettingsModal(data) {
         row('存储位置', '手机本地（无需联网）'),
         row('数据来源', meta.source === 'cloud' ? '云端导入' : meta.source === 'backup' ? '备份导入' : (isCloudImportEnabled() ? '内置快照' : '内置初始数据')),
         row('已导入', `课程 ${c.courses} · 调课 ${c.exceptions} · 活动 ${c.activities} · 待办 ${c.todos} · 倒计日 ${c.countdowns}`),
-        row('打卡', `${ck.themes} 个主题 · ${ck.records} 条记录`),
+        row('习惯', `${ck.habits} 个 · ${ck.records} 天记录`),
         row('导入时间', new Date(meta.importedAt).toLocaleString()),
         ...(isCloudImportEnabled() ? [`<div class="settings-row"><button class="btn btn-secondary btn-sm" id="reimport-btn">从云端重新导入</button></div>`] : []),
       ].join('');

@@ -4,6 +4,7 @@ import { playReminderSound, vibrate } from './audio.js';
 import { isTodoCompleted } from './pages/todos.js';
 import { areNativeNotificationsActive } from './native-notify.js';
 import { ICON_BELL } from './icons.js';
+import { normalizeCheckinData, isScheduled, computeStats, targetLabel } from './checkin-core.js';
 
 const triggered = new Set();
 
@@ -52,6 +53,54 @@ function scan(data) {
   }
 
   scanTodos(today, nowMin, reminderSettings);
+  scanHabits(today, nowMin, reminderSettings);
+}
+
+function scanHabits(today, nowMin, reminderSettings) {
+  let data;
+  try {
+    data = normalizeCheckinData(JSON.parse(localStorage.getItem('checkins') || 'null'));
+  } catch {
+    return;
+  }
+  for (const habit of data.habits) {
+    if (habit.archived_at || !habit.reminder_time) continue;
+    if (!isScheduled(habit, today)) continue;
+    const stats = computeStats(habit, data.records[habit.id] || {}, today);
+    if (habit.kind === 'build' && stats.todayStatus === 'done') continue;
+    if (habit.kind === 'build' && stats.unit === 'week' && stats.weekMet) continue;
+    if (habit.kind === 'quit' && (stats.todayStatus === 'slip' || stats.todayStatus === 'over')) continue;
+    const [hh, mm] = habit.reminder_time.split(':').map(Number);
+    const triggerMin = hh * 60 + mm;
+    const key = `habit-${habit.id}-${today}`;
+    if (triggered.has(key) || nowMin !== triggerMin) continue;
+    triggered.add(key);
+    showHabitBanner(habit, reminderSettings.todo || reminderSettings.activity);
+  }
+}
+
+function showHabitBanner(habit, settings) {
+  if (settings?.sound) playReminderSound();
+  if (settings?.vibrate) vibrate([200, 100, 200]);
+  let banner = document.getElementById('reminder-banner');
+  if (banner) banner.remove();
+  banner = document.createElement('div');
+  banner.id = 'reminder-banner';
+  banner.className = 'reminder-banner';
+  banner.innerHTML = `
+    <span class="reminder-text">${ICON_BELL}<span>习惯：${escapeHtml(habit.name)} · ${escapeHtml(targetLabel(habit))}</span></span>
+    <button class="btn-view">查看</button>
+    <button class="btn-dismiss">&times;</button>
+  `;
+  const topBar = document.getElementById('top-bar');
+  if (topBar) topBar.after(banner);
+  banner.querySelector('.btn-dismiss').addEventListener('click', () => banner.remove());
+  banner.querySelector('.btn-view').addEventListener('click', () => {
+    banner.remove();
+    import('./checkin-bridge.js').then((m) => m.ensureHabitTodos()).catch(() => {});
+    import('./app.js').then((m) => m.switchTab('checkin'));
+  });
+  setTimeout(() => { if (banner.parentNode) banner.remove(); }, 30000);
 }
 
 function scanTodos(today, nowMin, reminderSettings) {

@@ -1,426 +1,496 @@
-// pages/checkin.js - 打卡：列表、详情、月历、表单与首页速览
-// 数据只写 localStorage 的 checkins 键，纳入现有备份。
+// pages/checkin.js - 习惯系统 v2：列表、详情、日历、统计、成就、复盘
 import {
-  CHECKIN_KEY, HABIT_COLORS, normalizeCheckinData,
-  todayStr, isScheduled, formatSchedule, computeStats, streakText, streakLabel,
-  hasRecord, toggleRecord, monthCells, nextScheduledDate, createTheme, updateTheme,
-  colorInk, sectionProgressLine, sectionSlipLine, detailLine, footerLine, dayOffLine,
-  fmtMonthDay, getCheckinSummary, parseDateStr, monthLabel, isDateStr,
-  milestoneLine, addDays, failWord, rateLabel, totalLabel,
+  HABIT_COLORS, REASONS, MILESTONES,
+  todayStr, isDateStr, parseDateStr, addDays, fmtMonthDay, monthLabel, weekStart, weekdayOf,
+  isScheduled, isRestDay, isPausedOn, periodUnit, dayAmount, daySlipAmount,
+  dayStatus, computeStats, todaySummary, addHabitEvent, updateHabitEvent, deleteHabitEvent,
+  setDayMeta, toggleComplete, quickComplete, addProgress, addSlip,
+  pauseHabit, resumeHabit, archiveHabit, restoreHabit, addRestDate, removeRestDate,
+  createHabit, updateHabit, monthCells, yearHeatmap, trendBuckets, reasonStats,
+  achievements, scheduleLabel, targetLabel, failWord, rateLabel, progressLine, detailLine,
+  progressText, colorInk, unitLabel, kindLabel,
 } from '../checkin-core.js';
+import { loadCheckinData, saveCheckinData, habitById } from '../checkin-store.js';
 import { WEEKDAY_NAMES_SHORT } from '../config.js';
 import { escapeHtml, showToast, showConfirm, Modal } from '../ui.js';
-import { ICON_PLUS, ICON_EDIT, ICON_TRASH, ICON_BACK, ICON_CHECK, ICON_X, ICON_CHEVRON } from '../icons.js';
+import {
+  ICON_PLUS, ICON_EDIT, ICON_TRASH, ICON_BACK, ICON_CHECK, ICON_X, ICON_CHEVRON,
+  ICON_CHART, ICON_TROPHY, ICON_PAUSE, ICON_PLAY, ICON_FLAME, ICON_TARGET,
+  ICON_NOTE, ICON_MORE, ICON_SHIELD, ICON_BELL, ICON_LINK, ICON_CALENDAR,
+} from '../icons.js';
 import { MASCOT_PEEK } from '../mascot.js';
 import { switchTab } from '../app.js';
+import { loadTodos } from './todos.js';
 
+let view = 'list';       // list | detail | stats
 let detailId = null;
+let detailTab = 'overview';
 let calYear = null;
 let calMonth = null;
-
-export function loadCheckinData() {
-  try {
-    return normalizeCheckinData(JSON.parse(localStorage.getItem(CHECKIN_KEY)));
-  } catch {
-    return normalizeCheckinData(null);
-  }
-}
-
-export function saveCheckinData(data) {
-  localStorage.setItem(CHECKIN_KEY, JSON.stringify(data));
-  window.dispatchEvent(new CustomEvent('schedule:data-changed', { detail: { source: 'checkins' } }));
-}
+let heatYear = null;
+let statsRange = 'week';
+let flash = null;
 
 export function resetCheckinView() {
+  view = 'list';
   detailId = null;
+  detailTab = 'overview';
   calYear = null;
   calMonth = null;
+  heatYear = null;
 }
 
-export function getCheckinSummaryForSettings() {
-  return getCheckinSummary(loadCheckinData());
-}
-
-const habitVars = (theme) => `--habit:${theme.color};--habit-ink:${colorInk(theme.color)}`;
-
-function themeStats(data, theme, today) {
-  return computeStats(theme, data.records[theme.id] || [], today);
-}
-
-function rerender(keepScroll = true) {
-  const container = document.getElementById('page-content');
-  if (!container) return;
-  const top = keepScroll ? container.scrollTop : 0;
-  renderCheckinPage(container);
-  container.scrollTop = top;
+export function openHabitDetail(id) {
+  const data = loadCheckinData();
+  if (!habitById(data, id)) return;
+  detailId = id;
+  view = 'detail';
+  detailTab = 'overview';
+  calYear = null;
+  calMonth = null;
+  heatYear = null;
+  rerender(false);
 }
 
 export function renderCheckinPage(container) {
   if (!container) return;
   const data = loadCheckinData();
-  const theme = detailId ? data.themes.find((t) => t.id === detailId) : null;
-  if (detailId && !theme) detailId = null;
-  if (theme) {
-    renderDetail(container, theme, data);
-    return;
-  }
-  renderList(container, data);
+  let habit = detailId ? habitById(data, detailId) : null;
+  if (detailId && !habit) { detailId = null; view = 'list'; }
+  if (view === 'stats') return renderStatsCenter(container, data);
+  if (view === 'detail' && habit) return renderDetail(container, data, habit);
+  return renderList(container, data);
 }
 
-// ---------- 列表 ----------
+function rerender(keepScroll = true) {
+  const c = document.getElementById('page-content');
+  if (!c) return;
+  const top = keepScroll ? c.scrollTop : 0;
+  renderCheckinPage(c);
+  c.scrollTop = top;
+}
+
+const vars = (habit) => `--habit:${habit.color};--habit-ink:${colorInk(habit.color)}`;
+const n = (v) => Math.round((Number(v) || 0) * 10) / 10;
+const pct = (a, b) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
+
+function beforeLongest(habit, data) {
+  try { return achievements(habit, data.records[habit.id] || {}, todayStr()).longest; }
+  catch { return 0; }
+}
+
+function commit(data, habitId, date, prevLongest, toast = '') {
+  saveCheckinData(data);
+  const habit = habitById(data, habitId);
+  if (habit) {
+    const after = achievements(habit, data.records[habitId] || {}, todayStr());
+    if (prevLongest != null && after.longest > prevLongest && MILESTONES.includes(after.longest)) {
+      flash = { id: habitId, value: after.longest };
+      showToast(`解锁：连续 ${after.longest} ${after.unit === 'week' ? '周' : '天'}`, 'success');
+      setTimeout(() => { flash = null; }, 1600);
+    } else if (toast) {
+      showToast(toast, 'info');
+    }
+    import('../checkin-bridge.js')
+      .then((m) => m.syncTodosFromHabit(habitId, date))
+      .catch(() => {});
+  } else if (toast) {
+    showToast(toast, 'info');
+  }
+}
+
+// ---------------- 列表 ----------------
 function renderList(container, data) {
   const today = todayStr();
-  const active = data.themes.filter((t) => !t.archived_at);
-  const archived = data.themes.filter((t) => t.archived_at);
-  const scheduled = active.filter((t) => today >= t.start_date && isScheduled(t, today));
-  const success = scheduled.filter((t) => t.record_mode === 'success');
-  const slip = scheduled.filter((t) => t.record_mode === 'slip');
-  const successDone = success.filter((t) => hasRecord(data, t.id, today)).length;
-  const slipToday = slip.filter((t) => hasRecord(data, t.id, today)).length;
+  const habits = [...data.habits].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  const active = habits.filter((h) => !h.archived_at);
+  const archived = habits.filter((h) => h.archived_at);
+  const build = active.filter((h) => h.kind === 'build');
+  const quit = active.filter((h) => h.kind === 'quit');
+  const summary = todaySummary(data, today);
+  const weekPct = summary.weekRate == null ? null : Math.round(summary.weekRate * 100);
 
-  const slipAllQuit = slip.length > 0 && slip.every((t) => t.kind === 'quit');
-  const slipAllBuild = slip.length > 0 && slip.every((t) => t.kind === 'build');
-  let meta = '还没有主题';
-  if (active.length) {
-    if (!scheduled.length) {
-      meta = '今天没有安排';
-    } else if (success.length && slip.length) {
-      const slipPart = slipAllQuit
-        ? (slipToday ? `${slipToday} 项破功` : `守住 ${slip.length} 项`)
-        : slipAllBuild
-          ? (slipToday ? `${slipToday} 项没做到` : `${slip.length} 项没漏`)
-          : `另 ${slip.length} 项`;
-      meta = `完成 ${successDone}/${success.length} · ${slipPart}`;
-    } else if (success.length) {
-      meta = `今天 ${successDone}/${success.length} 已完成`;
-    } else if (slipAllQuit) {
-      meta = slipToday ? `今天 ${slipToday} 项破功` : `守住中 ${slip.length} 项`;
-    } else if (slipAllBuild) {
-      meta = slipToday ? `今天 ${slipToday} 项没做到` : `${slip.length} 项没漏`;
-    } else {
-      meta = `${slip.length} 项记录`;
-    }
-  }
-
+  const dateLabel = `${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日`;
   let body = '';
+
   if (!active.length) {
     body = `
       <div class="todo-empty">
         ${MASCOT_PEEK}
-        <div class="empty-text">${archived.length ? '没有进行中的主题' : '还没有打卡主题'}</div>
-        <div class="empty-subtext">${archived.length ? '已归档的主题在下方，可以恢复。' : '先建一个，比如每天背 10 个单词、睡前不碰手机。'}</div>
-        <button class="btn btn-primary btn-sm" id="empty-add-checkin" type="button">新建主题</button>
-      </div>
-    `;
-  } else if (!scheduled.length) {
-    const next = nextScheduledDate(active, addDays(today, 1), 14);
-    body = `
-      <div class="checkin-dayoff">
-        <div class="checkin-dayoff-title">${dayOffLine(`${today}:off`)}</div>
-        <div class="checkin-dayoff-sub">${next
-          ? `下一次是 ${fmtMonthDay(next.date)}：${next.themes.map((t) => escapeHtml(t.name)).join('、')}`
-          : '所有主题都已归档。'}</div>
+        <div class="empty-text">还没有习惯</div>
+        <div class="empty-subtext">先建一个想坚持或想戒掉的事，记录会一直留在本机。</div>
+        <button class="btn btn-primary btn-sm" id="empty-add-habit" type="button">新建习惯</button>
       </div>
     `;
   } else {
-    if (success.length) body += renderSuccessSection(data, success, successDone, today);
-    if (slip.length) body += renderSlipSection(data, slip, slipToday, today);
+    const summaryCards = [];
+    if (build.length) {
+      summaryCards.push(`
+        <div class="habit-summary-card is-build">
+          <div class="habit-summary-label">坚持</div>
+          <div class="habit-summary-main">${summary.buildMet}<span>/${summary.buildTotal}</span></div>
+          <div class="habit-summary-sub">今日已达标</div>
+        </div>
+      `);
+    }
+    if (quit.length) {
+      summaryCards.push(`
+        <div class="habit-summary-card is-quit">
+          <div class="habit-summary-label">戒除</div>
+          <div class="habit-summary-main">${summary.quitHolding}<span> 项守住</span></div>
+          <div class="habit-summary-sub">${summary.quitOver ? `${summary.quitOver} 项有记录` : '今天都没破'}</div>
+        </div>
+      `);
+    }
+    body = `
+      <div class="habit-summary ${summaryCards.length === 1 ? 'is-single' : ''}">${summaryCards.join('')}</div>
+      <div class="habit-weekline">
+        <span>${dateLabel} · 本周达标率</span>
+        <strong>${weekPct == null ? '—' : weekPct + '%'}</strong>
+      </div>
+    `;
+
+    if (build.length) {
+      body += `
+        <section class="habit-section is-build">
+          <div class="habit-section-head">
+            <span class="habit-section-dot"></span>
+            <h3>坚持</h3>
+            <span>${build.length} 项</span>
+          </div>
+          <div class="habit-cards">${build.map((h) => renderBuildCard(h, data, today)).join('')}</div>
+        </section>
+      `;
+    }
+    if (quit.length) {
+      body += `
+        <section class="habit-section is-quit">
+          <div class="habit-section-head">
+            <span class="habit-section-dot"></span>
+            <h3>戒除</h3>
+            <span>${quit.length} 项</span>
+          </div>
+          <div class="habit-cards">${quit.map((h) => renderQuitCard(h, data, today)).join('')}</div>
+        </section>
+      `;
+    }
   }
 
   if (archived.length) body += renderArchived(archived);
 
   container.innerHTML = `
-    <div class="page-header">
+    <div class="page-header habit-page-head">
       <div class="page-heading">
-        <h2 class="page-title">打卡</h2>
-        <span class="page-meta">${meta}</span>
+        <h2 class="page-title">习惯</h2>
+        <span class="page-meta">${active.length ? `${dateLabel} · 本周达标 ${weekPct == null ? '—' : weekPct + '%'}` : '坚持与戒除'}</span>
       </div>
       <div class="page-header-actions">
-        <button class="btn btn-primary btn-sm" id="add-checkin-btn" type="button">${ICON_PLUS}<span>新建</span></button>
+        <button class="btn btn-secondary btn-sm" id="open-habit-stats" type="button">${ICON_CHART}<span>统计</span></button>
+        <button class="btn btn-primary btn-sm" id="add-habit-btn" type="button">${ICON_PLUS}<span>新建</span></button>
       </div>
     </div>
-    <div class="checkin-page">${body}</div>
+    <div class="habit-page">${body}</div>
   `;
 
-  bindListEvents(container);
+  bindList(container, data);
 }
 
-function renderSuccessSection(data, themes, done, today) {
-  const total = themes.length;
-  const single = total === 1 ? themeStats(data, themes[0], today) : null;
-  const milestone = single ? milestoneLine(single.current) : '';
-  const line = sectionProgressLine({
-    done,
-    total,
-    milestone,
-    seed: `${today}:list:success`,
-  });
-  const percent = total ? Math.round((done / total) * 100) : 0;
-
-  return `
-    <section class="checkin-section">
-      <div class="section-head">
-        <h3 class="section-title">今天要完成</h3>
-        <span class="section-sub">${done}/${total}</span>
-      </div>
-      <div class="checkin-progress">
-        <div class="checkin-progress-bar"><div class="checkin-progress-fill" style="width:${percent}%"></div></div>
-        <span class="checkin-progress-text">${percent}%</span>
-      </div>
-      <p class="checkin-line">${line}</p>
-      <div class="checkin-list">${themes.map((t) => renderSuccessRow(data, t, today)).join('')}</div>
-    </section>
-  `;
+function habitSubLabel(habit) {
+  const s = scheduleLabel(habit);
+  const t = targetLabel(habit);
+  if (s === t || t.startsWith(s)) return t;
+  return `${s} · ${t}`;
 }
 
-function renderSuccessRow(data, theme, today) {
-  const done = hasRecord(data, theme.id, today);
-  const stats = themeStats(data, theme, today);
-  const streak = stats.current > 0 ? streakText(theme, stats.current) : '今天开始';
-  const verb = theme.kind === 'quit' ? '守住' : '完成';
+function renderBuildCard(habit, data, today) {
+  const stats = computeStats(habit, data.records[habit.id] || {}, today);
+  const unit = periodUnit(habit);
+  const amount = unit === 'week' ? stats.weekProgress : stats.todayAmount;
+  const target = unit === 'week' ? stats.weekTarget : stats.todayTarget;
+  const percent = pct(amount, target);
+  const state = cardState(habit, stats);
+  const done = stats.todayStatus === 'done';
+  const status = state === 'normal' ? progressLine(habit, stats, habit.id + today) : stateText(state);
+  const action = buildActions(habit, stats, state, done);
   return `
-    <div class="checkin-row" style="${habitVars(theme)}">
-      <button type="button" class="checkin-check ${done ? 'is-done' : ''}" data-check="${theme.id}"
-        aria-pressed="${done}" aria-label="${done ? '取消' : verb} ${escapeHtml(theme.name)}">
-        <span class="checkin-check-ui">${ICON_CHECK}</span>
-      </button>
-      <button type="button" class="checkin-main" data-open="${theme.id}">
-        <span class="checkin-title">${escapeHtml(theme.name)}</span>
-        <span class="checkin-meta">${formatSchedule(theme)} · 已坚持 ${stats.daysSinceStart} 天</span>
-      </button>
-      <span class="checkin-streak">${escapeHtml(streak)}</span>
-    </div>
+    <article class="habit-card is-build ${done ? 'is-done' : ''} ${state !== 'normal' ? 'is-muted' : ''}" style="${vars(habit)}" data-open="${habit.id}">
+      <div class="habit-card-head">
+        <span class="habit-dot"></span>
+        <div class="habit-title-wrap">
+          <div class="habit-name">${escapeHtml(habit.name)}</div>
+          <div class="habit-meta">${habitSubLabel(habit)}</div>
+        </div>
+        <span class="habit-streak">${streakText(habit, stats)}</span>
+      </div>
+      <div class="habit-progress">
+        <div class="habit-progress-bar"><div class="habit-progress-fill" style="width:${percent}%"></div></div>
+        <span class="habit-progress-num">${n(amount)}/${n(target)} ${unitLabel(habit)}</span>
+      </div>
+      <div class="habit-foot">
+        <span class="habit-status">${status}</span>
+        ${action}
+      </div>
+    </article>
   `;
 }
 
-function renderSlipSection(data, themes, slipped, today) {
-  const single = themes.length === 1 ? themeStats(data, themes[0], today) : null;
-  const milestone = single ? milestoneLine(single.current) : '';
-  const line = sectionSlipLine({
-    slipped,
-    total: themes.length,
-    milestone,
-    seed: `${today}:list:slip`,
-  });
-  const allQuit = themes.every((t) => t.kind === 'quit');
-  const allBuild = themes.every((t) => t.kind === 'build');
-  const title = allQuit ? '今天要守住' : allBuild ? '今天别漏' : '今天要留意';
-  const sub = slipped
-    ? `${slipped} 项${allQuit ? '破功' : allBuild ? '没做到' : '有记录'}`
-    : `${themes.length} 项`;
+function renderQuitCard(habit, data, today) {
+  const stats = computeStats(habit, data.records[habit.id] || {}, today);
+  const state = cardState(habit, stats);
+  const limit = habit.quit_mode !== 'abstain';
+  let status;
+  if (state !== 'normal') status = stateText(state);
+  else if (habit.quit_mode === 'abstain') status = stats.todayStatus === 'slip' ? progressLine(habit, stats, habit.id + today) : '今天还没破。';
+  else if (stats.todayStatus === 'over') status = `${habit.limit_scope === 'weekly' ? '本周' : '今日'}已超限`;
+  else status = progressText(habit, stats);
+  const used = habit.limit_scope === 'weekly' ? stats.weekProgress : stats.todayUsage;
+  const percent = limit ? pct(used, habit.limit) : 0;
+  const action = quitActions(habit, stats, state);
   return `
-    <section class="checkin-section">
-      <div class="section-head">
-        <h3 class="section-title">${title}</h3>
-        <span class="section-sub">${sub}</span>
+    <article class="habit-card is-quit ${stats.todayStatus === 'over' || stats.todayStatus === 'slip' ? 'is-alert' : ''} ${state !== 'normal' ? 'is-muted' : ''}" style="${vars(habit)}" data-open="${habit.id}">
+      <div class="habit-card-head">
+        <span class="habit-dot"></span>
+        <div class="habit-title-wrap">
+          <div class="habit-name">${escapeHtml(habit.name)}</div>
+          <div class="habit-meta">${habitSubLabel(habit)}</div>
+        </div>
+        <span class="habit-streak">${streakText(habit, stats)}</span>
       </div>
-      <p class="checkin-line">${line}</p>
-      <div class="checkin-list">${themes.map((t) => renderSlipRow(data, t, today)).join('')}</div>
-    </section>
+      ${limit ? `<div class="habit-progress">
+        <div class="habit-progress-bar ${used > habit.limit ? 'is-over' : ''}"><div class="habit-progress-fill" style="width:${percent}%"></div></div>
+        <span class="habit-progress-num">${n(used)}/${n(habit.limit)} ${unitLabel(habit)}</span>
+      </div>` : `<div class="habit-quit-line"><span>${ICON_SHIELD} ${state === 'normal' ? (stats.todayStatus === 'slip' ? '今天破戒' : '今天守住中') : stateText(state)}</span><span>最长 ${stats.longest} 天</span></div>`}
+      <div class="habit-foot">
+        <span class="habit-status">${status}</span>
+        ${action}
+      </div>
+    </article>
   `;
 }
 
-function renderSlipRow(data, theme, today) {
-  const slipped = hasRecord(data, theme.id, today);
-  const stats = themeStats(data, theme, today);
-  const action = failWord(theme);
-  return `
-    <div class="checkin-row" style="${habitVars(theme)}">
-      <span class="checkin-mark ${slipped ? 'is-slip' : ''}" aria-hidden="true">${slipped ? ICON_X : ICON_CHECK}</span>
-      <button type="button" class="checkin-main" data-open="${theme.id}">
-        <span class="checkin-title">${escapeHtml(theme.name)}</span>
-        <span class="checkin-meta">${formatSchedule(theme)} · 已坚持 ${stats.daysSinceStart} 天</span>
-      </button>
-      <div class="checkin-side">
-        <span class="checkin-streak ${slipped ? 'is-slip' : ''}">${slipped ? `今天${action}` : escapeHtml(streakText(theme, stats.current))}</span>
-        <button type="button" class="checkin-slip-btn ${slipped ? 'is-undo' : ''}" data-slip="${theme.id}"
-          aria-label="${slipped ? `撤销今天${action}` : `记录今天${action}`}">${slipped ? '撤销' : action}</button>
-      </div>
-    </div>
-  `;
+function cardState(habit, stats) {
+  if (habit.archived_at) return 'archived';
+  if (stats.restToday) return 'rest';
+  if (stats.pausedToday) return 'paused';
+  if (!stats.todayEligible) return 'off';
+  return 'normal';
+}
+function stateText(state) {
+  return state === 'rest' ? '今天休息' : state === 'paused' ? '已暂停' : state === 'off' ? '今天不安排' : '已归档';
+}
+function streakText(habit, stats) {
+  const unit = stats.unit === 'week' ? '周' : '天';
+  if (habit.kind === 'quit') {
+    return habit.quit_mode === 'abstain' ? `守住 ${stats.current} 天` : `达标 ${stats.current} ${unit}`;
+  }
+  return stats.current > 0 ? `连续 ${stats.current} ${unit}` : '还没开始';
 }
 
-function renderArchived(themes) {
+function buildActions(habit, stats, state, done) {
+  if (state !== 'normal') return '';
+  if (habit.track === 'completion') {
+    return `<button class="habit-check ${done ? 'is-done' : ''}" data-action="complete" data-id="${habit.id}" aria-pressed="${done}" aria-label="${done ? '取消完成' : '完成'} ${escapeHtml(habit.name)}">${ICON_CHECK}</button>`;
+  }
+  return `<div class="habit-actions-inline">
+    <button class="habit-mini-btn" data-action="log" data-id="${habit.id}" type="button">${ICON_PLUS}记录</button>
+    ${done ? `<button class="habit-mini-btn is-ghost" data-action="undo" data-id="${habit.id}" type="button">撤销</button>` : `<button class="habit-mini-btn is-soft" data-action="fill" data-id="${habit.id}" type="button">做完</button>`}
+  </div>`;
+}
+
+function quitActions(habit, stats, state) {
+  if (state !== 'normal') return '';
+  if (habit.quit_mode === 'abstain') {
+    return stats.todayStatus === 'slip'
+      ? `<button class="habit-mini-btn is-ghost" data-action="undo-slip" data-id="${habit.id}" type="button">撤销</button>`
+      : `<button class="habit-mini-btn is-warn" data-action="slip" data-id="${habit.id}" type="button">破戒</button>`;
+  }
+  return `<button class="habit-mini-btn" data-action="log" data-id="${habit.id}" type="button">${ICON_PLUS}记录</button>`;
+}
+
+function renderArchived(habits) {
   return `
-    <details class="checkin-archived">
-      <summary>已归档 ${themes.length} 个</summary>
-      <div class="checkin-archived-list">
-        ${themes.map((t) => `
-          <button type="button" class="checkin-archived-row" data-open="${t.id}">
-            <span class="checkin-archived-dot" style="background:${t.color}"></span>
-            <span class="checkin-archived-name">${escapeHtml(t.name)}</span>
-            <span class="checkin-archived-meta">${formatSchedule(t)}</span>
-            <span class="checkin-archived-chevron">${ICON_CHEVRON}</span>
-          </button>
-        `).join('')}
-      </div>
+    <details class="habit-archived">
+      <summary>已归档 ${habits.length} 个</summary>
+      ${habits.map((h) => `
+        <button class="habit-archived-row" data-open="${h.id}" type="button">
+          <span class="habit-dot" style="background:${h.color}"></span>
+          <span>${escapeHtml(h.name)}</span>
+          <span>${h.kind === 'build' ? '坚持' : '戒除'}</span>
+          <span>${ICON_CHEVRON}</span>
+        </button>
+      `).join('')}
     </details>
   `;
 }
 
-function bindListEvents(container) {
-  container.querySelector('#add-checkin-btn')?.addEventListener('click', () => openCheckinForm(null, () => rerender(false)));
-  container.querySelector('#empty-add-checkin')?.addEventListener('click', () => openCheckinForm(null, () => rerender(false)));
+function bindList(container, data) {
+  container.querySelector('#add-habit-btn')?.addEventListener('click', () => openHabitForm(null, () => rerender(false)));
+  container.querySelector('#empty-add-habit')?.addEventListener('click', () => openHabitForm(null, () => rerender(false)));
+  container.querySelector('#open-habit-stats')?.addEventListener('click', () => { view = 'stats'; rerender(false); });
 
-  container.querySelectorAll('[data-open]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      detailId = btn.dataset.open;
-      calYear = null;
-      calMonth = null;
+  container.querySelectorAll('[data-open]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-action]')) return;
+      detailId = el.dataset.open;
+      view = 'detail';
+      detailTab = 'overview';
+      calYear = null; calMonth = null; heatYear = null;
       rerender(false);
     });
   });
 
-  container.querySelectorAll('[data-check]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const data = loadCheckinData();
-      const today = todayStr();
-      const res = toggleRecord(data, btn.dataset.check, today, today);
-      if (!res) return;
-      saveCheckinData(data);
-      rerender(true);
-    });
-  });
-
-  container.querySelectorAll('[data-slip]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.slip;
-      const data = loadCheckinData();
-      const theme = data.themes.find((t) => t.id === id);
-      if (!theme) return;
-      const today = todayStr();
-      const slipped = hasRecord(data, id, today);
-      const doToggle = () => {
-        const latest = loadCheckinData();
-        const res = toggleRecord(latest, id, today, today);
-        if (!res) return;
-        saveCheckinData(latest);
-        rerender(true);
-        if (slipped) showToast('撤销了。', 'info');
-        else showToast(theme.kind === 'quit' ? '记下了，明天重新开始。' : '记下了，明天补上。', 'info');
-      };
-      if (slipped) {
-        doToggle();
-        return;
-      }
-      showConfirm(`记录今天${failWord(theme)}？连续会归零，明天重新开始。`, doToggle);
+  container.querySelectorAll('[data-action]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleQuickAction(btn.dataset.action, btn.dataset.id, todayStr());
     });
   });
 }
 
-// ---------- 详情 ----------
-function renderDetail(container, theme, data) {
-  const today = todayStr();
-  const stats = themeStats(data, theme, today);
-  const archived = !!theme.archived_at;
-  const now = parseDateStr(today);
-  if (calYear == null || calMonth == null) {
-    calYear = now.getFullYear();
-    calMonth = now.getMonth();
+function handleQuickAction(action, id, date) {
+  const data = loadCheckinData();
+  const habit = habitById(data, id);
+  if (!habit) return;
+  const prev = beforeLongest(habit, data);
+  if (action === 'complete') {
+    toggleComplete(data, id, date, todayStr());
+    commit(data, id, date, prev);
+    rerender(false);
+  } else if (action === 'fill') {
+    quickComplete(data, id, date, todayStr());
+    commit(data, id, date, prev);
+    rerender(false);
+  } else if (action === 'undo') {
+    const day = data.records[id]?.[date];
+    if (day) day.events = day.events.filter((e) => e.type !== 'progress' && e.type !== 'complete');
+    commit(data, id, date, prev, '已撤销');
+    rerender(false);
+  } else if (action === 'log') {
+    openLogSheet(habit, date);
+  } else if (action === 'slip') {
+    openSlipSheet(habit, date);
+  } else if (action === 'undo-slip') {
+    const day = data.records[id]?.[date];
+    if (day) day.events = day.events.filter((e) => e.type !== 'slip');
+    commit(data, id, date, prev, '已撤销');
+    rerender(false);
+  } else if (action === 'resume') {
+    resumeHabit(habit, date);
+    saveCheckinData(data);
+    showToast('已恢复', 'success');
+    rerender(false);
   }
-  const maxYear = now.getFullYear();
-  const maxMonth = now.getMonth();
-  const canNext = calYear < maxYear || (calYear === maxYear && calMonth < maxMonth);
-  const cells = monthCells(calYear, calMonth, today);
-  const unit = theme.frequency === 'weekly' ? '次' : '天';
-  const ratio = stats.ratio == null ? '—' : `${Math.round(stats.ratio * 100)}%`;
-  const totalValue = theme.record_mode === 'success' ? `${stats.total} ${unit}` : `${stats.total} 次`;
-  const statsHtml = [
-    statCell('已坚持', `${stats.daysSinceStart} 天`),
-    statCell('最长连续', `${stats.longest} ${unit}`),
-    statCell(totalLabel(theme), totalValue),
-    statCell(rateLabel(theme), ratio),
-  ].join('');
+}
+
+// ---------------- 详情 ----------------
+function renderDetail(container, data, habit) {
+  const today = todayStr();
+  const stats = computeStats(habit, data.records[habit.id] || {}, today);
+  if (calYear == null) {
+    const d = parseDateStr(today);
+    calYear = d.getFullYear(); calMonth = d.getMonth(); heatYear = d.getFullYear();
+  }
+  const archived = !!habit.archived_at;
+  const tabs = [
+    ['overview', '概览'], ['calendar', '日历'], ['stats', '统计'], ['ach', '成就'], ['notes', '复盘'],
+  ];
 
   container.innerHTML = `
-    <div class="page-header checkin-detail-head">
-      <div class="page-heading">
-        <button type="button" class="checkin-back" id="checkin-back" aria-label="返回打卡列表">${ICON_BACK}</button>
-        <div class="checkin-title-wrap">
-          <h2 class="page-title">${escapeHtml(theme.name)}</h2>
-          <span class="page-meta">${formatSchedule(theme)} · 已坚持 ${stats.daysSinceStart} 天${archived ? ' · 已归档' : ''}</span>
+    <div class="page-header habit-detail-head">
+      <div class="page-heading habit-detail-title">
+        <button class="habit-back" id="habit-back" aria-label="返回习惯列表" type="button">${ICON_BACK}</button>
+        <div class="habit-title-wrap">
+          <div class="habit-detail-name">${escapeHtml(habit.name)}</div>
+          <div class="page-meta">${kindLabel(habit)} · ${habitSubLabel(habit)}</div>
         </div>
       </div>
-      ${archived ? '' : `<div class="page-header-actions">
-        <button class="btn btn-secondary btn-sm" id="checkin-edit" type="button">${ICON_EDIT}<span>编辑</span></button>
-      </div>`}
+      <div class="page-header-actions">
+        ${archived ? '' : `<button class="btn btn-secondary btn-sm" id="habit-edit" type="button">${ICON_EDIT}<span>编辑</span></button>`}
+      </div>
     </div>
-
-    <div class="checkin-detail" style="${habitVars(theme)}">
-      <div class="checkin-hero">
-        <div class="checkin-hero-num">${stats.current}</div>
-        <div class="checkin-hero-label">${streakLabel(theme, stats.current)}</div>
-        <div class="checkin-hero-line">${detailLine(theme, stats)}</div>
+    <div class="habit-detail ${habit.kind === 'build' ? 'is-build' : 'is-quit'}" style="${vars(habit)}">
+      <div class="habit-tabs">
+        ${tabs.map(([key, label]) => `<button class="habit-tab ${detailTab === key ? 'active' : ''}" data-tab="${key}" type="button">${label}</button>`).join('')}
       </div>
-
-      <div class="checkin-stats">${statsHtml}</div>
-      ${theme.record_mode === 'slip' ? `<p class="checkin-last">上次${failWord(theme)}：${stats.lastRecord ? fmtMonthDay(stats.lastRecord) : '从未'}</p>` : ''}
-
-      <div class="checkin-cal">
-        <div class="checkin-cal-head">
-          <button type="button" class="checkin-cal-btn" id="cal-prev" aria-label="上个月">‹</button>
-          <span class="checkin-cal-title">${monthLabel(calYear, calMonth)}</span>
-          <button type="button" class="checkin-cal-btn" id="cal-next" aria-label="下个月" ${canNext ? '' : 'disabled'}>›</button>
-        </div>
-        <div class="checkin-cal-week">${WEEKDAY_NAMES_SHORT.map((d) => `<span>${d}</span>`).join('')}</div>
-        <div class="checkin-cal-grid">${cells.map((cell) => calendarCell(cell, theme, data, archived)).join('')}</div>
-        <div class="checkin-legend">
-          ${theme.record_mode === 'success'
-            ? `<span><i class="lg-recorded"></i>${theme.kind === 'quit' ? '已守住' : '已打卡'}</span><span><i class="lg-plan"></i>计划日</span>`
-            : `<span><i class="lg-plan"></i>计划日（视为${theme.kind === 'quit' ? '守住' : '完成'}）</span><span><i class="lg-slip"></i>${failWord(theme)}</span>`}
-          <span><i class="lg-today"></i>今天</span>
-        </div>
-        <p class="checkin-cal-hint">${archived
-          ? '已归档，只能查看，不能修改。'
-          : theme.record_mode === 'success'
-            ? '点击计划日可以补记或取消。'
-            : theme.kind === 'quit'
-              ? '只有点过「破功」的日子才算失败；没点过的计划日视为守住。'
-              : '只有点过「没做到」的日子才算漏做；没点过的计划日视为完成。'}</p>
-      </div>
-
-      <p class="checkin-footer-line">${footerLine(theme)}</p>
-      <div class="checkin-actions">
-        ${archived
-          ? `<button class="btn btn-secondary" id="checkin-restore" type="button">恢复</button>`
-          : `<button class="btn btn-secondary" id="checkin-archive" type="button">归档</button>`}
-        <button class="btn btn-danger" id="checkin-delete" type="button">${ICON_TRASH}<span>删除</span></button>
-      </div>
+      <div class="habit-tab-body" id="habit-tab-body"></div>
     </div>
   `;
 
-  bindDetailEvents(container, theme);
+  const body = container.querySelector('#habit-tab-body');
+  if (detailTab === 'calendar') body.innerHTML = renderCalendarTab(habit, data, today);
+  else if (detailTab === 'stats') body.innerHTML = renderHabitStatsTab(habit, data, today);
+  else if (detailTab === 'ach') body.innerHTML = renderAchievementsTab(habit, data, today);
+  else if (detailTab === 'notes') body.innerHTML = renderNotesTab(habit, data, today);
+  else body.innerHTML = renderOverviewTab(habit, data, today);
+
+  bindDetail(container, data, habit, today);
 }
 
-function statCell(label, value) {
-  return `<div class="checkin-stat"><span class="checkin-stat-num">${value}</span><span class="checkin-stat-label">${label}</span></div>`;
-}
-
-function calendarCell(cell, theme, data, archived) {
-  if (!cell) return '<span class="checkin-cal-cell is-empty"></span>';
-  const scheduled = isScheduled(theme, cell.date) && cell.date >= theme.start_date;
-  const recorded = hasRecord(data, theme.id, cell.date);
-  const clickable = !archived && scheduled && !cell.future;
-  const classes = ['checkin-cal-cell'];
-  if (cell.future) classes.push('is-future');
-  if (cell.isToday) classes.push('is-today');
-  if (scheduled) classes.push('is-scheduled');
-  if (recorded) classes.push(theme.record_mode === 'success' ? 'is-recorded' : 'is-slip');
-  const status = recorded
-    ? (theme.record_mode === 'success' ? (theme.kind === 'quit' ? '已守住' : '已打卡') : `已记录${failWord(theme)}`)
-    : scheduled ? '计划日' : '未安排';
-  return `<button type="button" class="${classes.join(' ')}" data-date="${cell.date}"
-    ${clickable ? '' : 'disabled'} aria-label="${fmtMonthDay(cell.date)}，${status}">${cell.day}</button>`;
-}
-
-function bindDetailEvents(container, theme) {
-  container.querySelector('#checkin-back')?.addEventListener('click', () => {
-    detailId = null;
-    rerender(false);
+function bindDetail(container, data, habit, today) {
+  container.querySelector('#habit-back')?.addEventListener('click', () => { view = 'list'; detailId = null; rerender(false); });
+  container.querySelector('#habit-edit')?.addEventListener('click', () => openHabitForm(habit, () => rerender(true)));
+  container.querySelectorAll('.habit-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      detailTab = btn.dataset.tab;
+      rerender(true);
+    });
   });
-
-  container.querySelector('#checkin-edit')?.addEventListener('click', () => {
-    openCheckinForm(theme, () => rerender(true));
+  container.querySelectorAll('[data-action]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleQuickAction(btn.dataset.action, btn.dataset.id || habit.id, today);
+    });
+  });
+  container.querySelector('#habit-pause')?.addEventListener('click', () => {
+    const latest = loadCheckinData();
+    const h = habitById(latest, habit.id);
+    if (!h) return;
+    if (isPausedOn(h, today)) resumeHabit(h, today);
+    else {
+      showConfirm('暂停期间不计入失败，也不产生提醒。确定暂停？', () => {
+        pauseHabit(h, today);
+        saveCheckinData(latest);
+        rerender(true);
+        showToast('已暂停', 'success');
+      });
+      return;
+    }
+    saveCheckinData(latest);
+    rerender(true);
+  });
+  container.querySelector('#habit-rest')?.addEventListener('click', () => openRestSheet(habit));
+  container.querySelector('#habit-archive')?.addEventListener('click', () => {
+    if (habit.archived_at) {
+      const latest = loadCheckinData();
+      const h = habitById(latest, habit.id);
+      restoreHabit(h, today);
+      saveCheckinData(latest);
+      rerender(true);
+      showToast('已恢复', 'success');
+      return;
+    }
+    showConfirm('归档后不再出现在今日列表，历史记录会保留。', () => {
+      const latest = loadCheckinData();
+      const h = habitById(latest, habit.id);
+      archiveHabit(h, today);
+      saveCheckinData(latest);
+      import('../checkin-bridge.js').then((m) => m.removeHabitTodos(habit.id)).catch(() => {});
+      view = 'list'; detailId = null;
+      rerender(false);
+      showToast('已归档', 'success');
+    });
+  });
+  container.querySelector('#habit-delete')?.addEventListener('click', () => {
+    showConfirm('删除后，这个习惯和全部历史记录都会消失，且不能恢复。想保留历史可以改用归档。', () => {
+      const latest = loadCheckinData();
+      latest.habits = latest.habits.filter((h) => h.id !== habit.id);
+      delete latest.records[habit.id];
+      saveCheckinData(latest);
+      import('../checkin-bridge.js').then((m) => m.removeHabitTodos(habit.id)).catch(() => {});
+      view = 'list'; detailId = null;
+      rerender(false);
+      showToast('已删除', 'success');
+    });
   });
 
   container.querySelector('#cal-prev')?.addEventListener('click', () => {
@@ -428,361 +498,987 @@ function bindDetailEvents(container, theme) {
     if (calMonth < 0) { calMonth = 11; calYear -= 1; }
     rerender(true);
   });
-
   container.querySelector('#cal-next')?.addEventListener('click', () => {
-    const now = parseDateStr(todayStr());
+    const now = parseDateStr(today);
     if (calYear === now.getFullYear() && calMonth === now.getMonth()) return;
     calMonth += 1;
     if (calMonth > 11) { calMonth = 0; calYear += 1; }
     rerender(true);
   });
-
-  container.querySelectorAll('.checkin-cal-cell[data-date]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const date = btn.dataset.date;
-      const latest = loadCheckinData();
-      const current = latest.themes.find((t) => t.id === theme.id);
-      if (!current) return;
-      const res = toggleRecord(latest, theme.id, date, todayStr());
-      if (!res) return;
-      saveCheckinData(latest);
-      rerender(true);
-      if (current.record_mode === 'success') {
-        showToast(res.added ? `已补记 ${fmtMonthDay(date)}。` : `已取消 ${fmtMonthDay(date)}。`, 'info');
-      } else {
-        const word = failWord(current);
-        showToast(res.added ? `已记录 ${fmtMonthDay(date)} ${word}。` : `已撤销 ${fmtMonthDay(date)} ${word}。`, 'info');
-      }
-    });
-  });
-
-  container.querySelector('#checkin-archive')?.addEventListener('click', () => {
-    showConfirm('归档后不再出现在今日打卡，历史记录会保留。', () => {
-      const latest = loadCheckinData();
-      const target = latest.themes.find((t) => t.id === theme.id);
-      if (!target) return;
-      target.archived_at = todayStr();
-      saveCheckinData(latest);
-      detailId = null;
-      rerender(false);
-      showToast('已归档', 'success');
-    });
-  });
-
-  container.querySelector('#checkin-restore')?.addEventListener('click', () => {
-    const latest = loadCheckinData();
-    const target = latest.themes.find((t) => t.id === theme.id);
-    if (!target) return;
-    target.archived_at = null;
-    saveCheckinData(latest);
+  container.querySelector('#heat-prev')?.addEventListener('click', () => { heatYear -= 1; rerender(true); });
+  container.querySelector('#heat-next')?.addEventListener('click', () => {
+    const now = parseDateStr(today);
+    if (heatYear >= now.getFullYear()) return;
+    heatYear += 1;
     rerender(true);
-    showToast('已恢复', 'success');
   });
-
-  container.querySelector('#checkin-delete')?.addEventListener('click', () => {
-    const latest = loadCheckinData();
-    const target = latest.themes.find((t) => t.id === theme.id);
-    if (!target) return;
-    const count = (latest.records[target.id] || []).length;
-    showConfirm(`删除后，这个主题和 ${count} 条记录都会消失，且不能恢复。想保留历史可以改用归档。`, () => {
-      const data = loadCheckinData();
-      data.themes = data.themes.filter((t) => t.id !== theme.id);
-      delete data.records[theme.id];
-      saveCheckinData(data);
-      detailId = null;
-      rerender(false);
-      showToast('已删除', 'success');
-    });
+  container.querySelectorAll('[data-day]').forEach((el) => {
+    el.addEventListener('click', () => openDaySheet(habit.id, el.dataset.day));
+  });
+  if (detailTab === 'calendar') {
+    const hm = container.querySelector('.habit-heatmap');
+    if (hm) hm.scrollLeft = hm.scrollWidth;
+  }
+  container.querySelector('#habit-add-note')?.addEventListener('click', () => openDaySheet(habit.id, today));
+  container.querySelectorAll('[data-range]').forEach((btn) => {
+    btn.addEventListener('click', () => { statsRange = btn.dataset.range; rerender(true); });
   });
 }
 
-// ---------- 表单 ----------
-function openCheckinForm(theme, onSaved) {
-  const isEdit = !!theme;
-  const data = loadCheckinData();
+function renderOverviewTab(habit, data, today) {
+  const stats = computeStats(habit, data.records[habit.id] || {}, today);
+  const state = cardState(habit, stats);
+  const unit = stats.unit === 'week' ? '周' : '天';
+  const totalLabel = habit.kind === 'build'
+    ? (habit.track === 'completion' ? '累计达标' : '累计数量')
+    : (habit.quit_mode === 'abstain' ? '累计成功' : '累计达标');
+  const totalValue = habit.kind === 'build' && habit.track !== 'completion'
+    ? `${n(stats.totalAmount)} ${unitLabel(habit)}`
+    : `${stats.total} ${unit}`;
+  const rate = stats.rate == null ? '—' : Math.round(stats.rate * 100) + '%';
+  const todo = habit.todo_id ? loadTodos().find((t) => t.id === habit.todo_id) : null;
+  return `
+    <div class="habit-hero ${flash && flash.id === habit.id && flash.value === stats.current ? 'is-flash' : ''}">
+      <div class="habit-hero-top">
+        <div>
+          <div class="habit-hero-label">${habit.kind === 'build' ? '当前连续达标' : (habit.quit_mode === 'abstain' ? '当前连续守住' : '当前连续达标')}</div>
+          <div class="habit-hero-num">${stats.current}<span>${unit}</span></div>
+          <div class="habit-hero-line">${detailLine(habit, stats)}</div>
+        </div>
+        <div class="habit-hero-actions">${habit.kind === 'build' ? buildActions(habit, stats, state, stats.todayStatus === 'done') : quitActions(habit, stats, state)}</div>
+      </div>
+      <div class="habit-today">
+        <div class="habit-today-top">
+          <span>今天</span>
+          <span>${state === 'normal' ? progressText(habit, stats) : stateText(state)}</span>
+        </div>
+        ${habit.kind === 'build'
+          ? `<div class="habit-progress"><div class="habit-progress-bar"><div class="habit-progress-fill" style="width:${pct(stats.unit === 'week' ? stats.weekProgress : stats.todayAmount, stats.unit === 'week' ? stats.weekTarget : stats.todayTarget)}%"></div></div><span class="habit-progress-num">${n(stats.unit === 'week' ? stats.weekProgress : stats.todayAmount)}/${n(stats.unit === 'week' ? stats.weekTarget : stats.todayTarget)} ${unitLabel(habit)}</span></div>`
+          : habit.quit_mode !== 'abstain'
+            ? `<div class="habit-progress"><div class="habit-progress-bar ${stats.todayStatus === 'over' ? 'is-over' : ''}"><div class="habit-progress-fill" style="width:${pct(habit.limit_scope === 'weekly' ? stats.weekProgress : stats.todayUsage, habit.limit)}%"></div></div><span class="habit-progress-num">${n(habit.limit_scope === 'weekly' ? stats.weekProgress : stats.todayUsage)}/${n(habit.limit)} ${unitLabel(habit)}</span></div>`
+            : `<div class="habit-quit-line"><span>${ICON_SHIELD} ${stats.todayStatus === 'slip' ? '今天已破戒' : '今天守住中'}</span><span>最长 ${stats.longest} 天</span></div>`}
+      </div>
+    </div>
+
+    <div class="habit-stat-grid">
+      ${statCell('当前连续', `${stats.current} ${unit}`)}
+      ${statCell('历史最长', `${stats.longest} ${unit}`)}
+      ${statCell(totalLabel, totalValue)}
+      ${statCell(rateLabel(habit), rate)}
+    </div>
+    ${habit.kind === 'quit' && stats.lastFail ? `<p class="habit-last-fail">上次${failWord(habit)}：${fmtMonthDay(stats.lastFail)}</p>` : ''}
+
+    <div class="habit-info-card">
+      ${infoRow('执行计划', scheduleLabel(habit))}
+      ${infoRow('目标', targetLabel(habit))}
+      ${infoRow('提醒', habit.reminder_time ? `每天 ${habit.reminder_time}（使用待办通知权限）` : '未设置')}
+      ${infoRow('待办联动', habit.generate_todo ? '每天自动生成待办' : todo ? `关联：${escapeHtml(todo.title)}` : '未联动')}
+      ${habit.rest_weekdays.length ? infoRow('固定休息', '周' + habit.rest_weekdays.map((d) => WEEKDAY_NAMES_SHORT[d - 1]).join('·')) : ''}
+      ${habit.rest_dates.length ? infoRow('临时休息', habit.rest_dates.slice(-4).map(fmtMonthDay).join('、')) : ''}
+      ${habit.note ? infoRow('备注', escapeHtml(habit.note)) : ''}
+    </div>
+
+    <div class="habit-manage">
+      <button class="btn btn-secondary btn-sm" id="habit-pause" type="button">${isPausedOn(habit, today) ? ICON_PLAY + '<span>恢复</span>' : ICON_PAUSE + '<span>暂停</span>'}</button>
+      <button class="btn btn-secondary btn-sm" id="habit-rest" type="button">${ICON_CALENDAR}<span>休息日</span></button>
+      <button class="btn btn-secondary btn-sm" id="habit-archive" type="button">${habit.archived_at ? '恢复归档' : '归档'}</button>
+      <button class="btn btn-danger btn-sm" id="habit-delete" type="button">${ICON_TRASH}<span>删除</span></button>
+    </div>
+  `;
+}
+
+function statCell(label, value) {
+  return `<div class="habit-stat"><span class="habit-stat-num">${value}</span><span class="habit-stat-label">${label}</span></div>`;
+}
+function infoRow(label, value) {
+  return `<div class="habit-info-row"><span>${label}</span><strong>${value}</strong></div>`;
+}
+
+// ---------------- 日历 ----------------
+function renderCalendarTab(habit, data, today) {
+  const now = parseDateStr(today);
+  if (heatYear == null) heatYear = now.getFullYear();
+  const canNext = calYear < now.getFullYear() || (calYear === now.getFullYear() && calMonth < now.getMonth());
+  const cells = monthCells(calYear, calMonth, today);
+  return `
+    <div class="habit-cal-card">
+      <div class="habit-cal-head">
+        <button class="habit-cal-btn" id="cal-prev" type="button" aria-label="上个月">‹</button>
+        <strong>${monthLabel(calYear, calMonth)}</strong>
+        <button class="habit-cal-btn" id="cal-next" type="button" aria-label="下个月" ${canNext ? '' : 'disabled'}>›</button>
+      </div>
+      <div class="habit-cal-week">${WEEKDAY_NAMES_SHORT.map((d) => `<span>${d}</span>`).join('')}</div>
+      <div class="habit-cal-grid">
+        ${cells.map((cell) => calendarCell(cell, habit, data, today)).join('')}
+      </div>
+      <div class="habit-legend">
+        ${habit.kind === 'build'
+          ? `<span><i class="lg-done"></i>达标</span><span><i class="lg-part"></i>部分</span><span><i class="lg-miss"></i>未达标</span>`
+          : `<span><i class="lg-clean"></i>${habit.quit_mode === 'abstain' ? '守住' : '未超限'}</span><span><i class="lg-slip"></i>${failWord(habit)}</span>`}
+        <span><i class="lg-rest"></i>休息/暂停</span>
+      </div>
+      <p class="habit-cal-hint">点击日期可以查看或补录当天记录。未安排的日期不计入失败。</p>
+    </div>
+
+    <div class="habit-heat-card">
+      <div class="habit-heat-head">
+        <strong>${heatYear} 年</strong>
+        <div>
+          <button class="habit-cal-btn" id="heat-prev" type="button" aria-label="上一年">‹</button>
+          <button class="habit-cal-btn" id="heat-next" type="button" aria-label="下一年" ${heatYear >= now.getFullYear() ? 'disabled' : ''}>›</button>
+        </div>
+      </div>
+      ${heatmapHtml(habit, data, heatYear, today)}
+      <div class="habit-legend">
+        <span><i class="heat-0"></i>少</span><span><i class="heat-2"></i></span><span><i class="heat-3"></i></span><span><i class="heat-4"></i>多</span>
+        ${habit.kind === 'quit' ? `<span><i class="heat-slip"></i>${failWord(habit)}</span>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function calendarCell(cell, habit, data, today) {
+  if (!cell) return '<span class="habit-cal-cell is-empty"></span>';
+  const status = dayStatus(habit, data.records[habit.id] || {}, cell.date, today);
+  const clickable = !cell.future;
+  return `<button type="button" class="habit-cal-cell is-${status} ${cell.isToday ? 'is-today' : ''}" data-day="${cell.date}" ${clickable ? '' : 'disabled'} aria-label="${fmtMonthDay(cell.date)} ${status}">${cell.day}</button>`;
+}
+
+function heatmapHtml(habit, data, year, today) {
+  const hm = yearHeatmap(habit, data.records[habit.id] || {}, year, today);
+  return `<div class="habit-heatmap">${hm.weeks.map((week) => `
+    <div class="heat-col">${week.map((cell) => {
+      const suffix = cell.status === 'slip' || cell.status === 'over' ? 'is-slip' : cell.level ? `l${cell.level}` : '';
+      return `<button type="button" class="heat-cell ${suffix}" data-day="${cell.date}" ${cell.inYear && cell.date <= today ? '' : 'disabled'} title="${cell.date} ${cell.status}"></button>`;
+    }).join('')}</div>
+  `).join('')}</div>`;
+}
+
+// ---------------- 单个习惯统计 ----------------
+function renderHabitStatsTab(habit, data, today) {
+  const range = statsRange;
+  const from = range === 'week' ? weekStart(today) : range === 'month' ? `${today.slice(0, 8)}01` : `${today.slice(0, 4)}-01-01`;
+  const trend = trendBuckets(habit, data.records[habit.id] || {}, range, today);
+  const reasons = reasonStats(habit, data.records[habit.id] || {}, from, today);
+  const stats = computeStats(habit, data.records[habit.id] || {}, today);
+  const unit = stats.unit === 'week' ? '周' : '天';
+  return `
+    <div class="habit-range">${rangeButtons(range)}</div>
+    <div class="habit-stat-grid">
+      ${habit.kind === 'build'
+        ? [
+          statCell('达标次数', `${stats.total} ${unit}`),
+          statCell('累计数量', `${n(stats.totalAmount)} ${unitLabel(habit)}`),
+          statCell('达标率', stats.rate == null ? '—' : Math.round(stats.rate * 100) + '%'),
+          statCell('历史最长', `${stats.longest} ${unit}`),
+        ].join('')
+        : [
+          statCell(habit.quit_mode === 'abstain' ? '累计成功' : '累计达标', `${stats.total} ${unit}`),
+          statCell('历史最长', `${stats.longest} ${unit}`),
+          statCell('累计记录', `${stats.slipCount} 次`),
+          statCell(rateLabel(habit), stats.rate == null ? '—' : Math.round(stats.rate * 100) + '%'),
+        ].join('')}
+    </div>
+    <div class="habit-chart-card">
+      <div class="habit-chart-head"><strong>${range === 'week' ? '本周' : range === 'month' ? '本月' : '全年'}趋势</strong><span>${trend.unit || ''}</span></div>
+      ${barChart(trend.labels, trend.values, trend.target, habit.kind === 'build' ? 'build' : 'quit')}
+    </div>
+    <div class="habit-reason-card">
+      <div class="habit-chart-head"><strong>复盘原因</strong><span>${from.slice(5)} 起</span></div>
+      ${reasonBars(reasons)}
+    </div>
+  `;
+}
+
+function rangeButtons(active) {
+  return [['week', '本周'], ['month', '本月'], ['year', '本年度']].map(([key, label]) =>
+    `<button class="habit-range-btn ${active === key ? 'active' : ''}" data-range="${key}" type="button">${label}</button>`).join('');
+}
+
+function barChart(labels, values, target, tone) {
+  const max = Math.max(target || 0, ...values, 1);
+  const width = 320;
+  const height = 120;
+  const left = 8;
+  const right = 8;
+  const top = 8;
+  const bottom = 22;
+  const plot = width - left - right;
+  const n = values.length || 1;
+  const step = plot / n;
+  const barW = Math.max(3, Math.min(18, step * 0.55));
+  const bars = values.map((v, i) => {
+    const h = Math.max(0, (v / max) * (height - top - bottom));
+    const x = left + step * i + (step - barW) / 2;
+    return `<rect x="${x.toFixed(1)}" y="${(height - bottom - h).toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2" class="bar-${tone}"></rect>`;
+  }).join('');
+  const lineY = (height - bottom) - Math.max(0, (target / max) * (height - top - bottom));
+  const targetLine = target > 0 ? `<line x1="${left}" y1="${lineY.toFixed(1)}" x2="${width - right}" y2="${lineY.toFixed(1)}" class="bar-target"></line>` : '';
+  const labelEvery = n > 20 ? Math.ceil(n / 10) : n > 12 ? 2 : 1;
+  const text = labels.map((label, i) => (i % labelEvery === 0
+    ? `<text x="${(left + step * i + step / 2).toFixed(1)}" y="${height - 6}" text-anchor="middle" class="bar-label">${escapeHtml(label)}</text>`
+    : '')).join('');
+  return `<svg class="habit-chart-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="趋势图">${bars}${targetLine}${text}</svg>`;
+}
+
+function reasonBars(reasons) {
+  if (!reasons.length) return '<p class="habit-empty-line">还没有记录原因。</p>';
+  const max = Math.max(...reasons.map((r) => r.count), 1);
+  return `<div class="habit-reason-bars">${reasons.map((r) => `
+    <div class="habit-reason-row">
+      <span>${escapeHtml(r.reason)}</span>
+      <div><i style="width:${Math.round((r.count / max) * 100)}%"></i></div>
+      <strong>${r.count}</strong>
+    </div>
+  `).join('')}</div>`;
+}
+
+// ---------------- 成就 ----------------
+function renderAchievementsTab(habit, data, today) {
+  const ach = achievements(habit, data.records[habit.id] || {}, today);
+  const unit = ach.unit === 'week' ? '周' : '天';
+  return `
+    <div class="habit-ach-head">
+      <div><strong>${ach.learned}/${MILESTONES.length}</strong><span>已解锁</span></div>
+      <div><strong>${ach.current} ${unit}</strong><span>当前连续</span></div>
+      <div><strong>${ach.longest} ${unit}</strong><span>历史最长</span></div>
+    </div>
+    <div class="habit-ach-grid">
+      ${ach.milestones.map((m) => `
+        <div class="habit-ach ${m.unlocked ? 'is-unlocked' : ''} ${flash && flash.id === habit.id && flash.value === m.value ? 'is-flash' : ''}">
+          <span class="habit-ach-icon">${m.unlocked ? ICON_TROPHY : ICON_TARGET}</span>
+          <span class="habit-ach-value">${m.value} ${unit}</span>
+          <span class="habit-ach-meta">${m.unlocked ? (m.date ? fmtMonthDay(m.date) : '已解锁') : (m.current ? '即将解锁' : '未解锁')}</span>
+        </div>
+      `).join('')}
+    </div>
+    <p class="habit-ach-hint">${ach.next ? `下一档：${ach.next} ${unit}，还差 ${Math.max(0, ach.next - ach.current)} ${unit}。` : '全部里程碑已解锁。'}</p>
+  `;
+}
+
+// ---------------- 复盘 ----------------
+function renderNotesTab(habit, data, today) {
+  const days = Object.entries(data.records[habit.id] || {})
+    .filter(([, day]) => day.note || day.reason || (day.events || []).some((e) => e.note || e.reason))
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, 20);
+  return `
+    <div class="habit-notes-head">
+      <strong>最近复盘</strong>
+      <button class="btn btn-primary btn-sm" id="habit-add-note" type="button">${ICON_NOTE}<span>写今天</span></button>
+    </div>
+    ${days.length ? `<div class="habit-reflection-list">${days.map(([date, day]) => {
+      const reasons = [...new Set([day.reason, ...(day.events || []).map((e) => e.reason)].filter(Boolean))];
+      return `<button class="habit-reflection" data-day="${date}" type="button">
+        <div class="habit-reflection-date">${fmtMonthDay(date)}</div>
+        ${day.note ? `<div class="habit-reflection-note">${escapeHtml(day.note)}</div>` : ''}
+        ${reasons.length ? `<div class="habit-reflection-reason">${reasons.map((r) => `<span>${escapeHtml(r)}</span>`).join('')}</div>` : ''}
+      </button>`;
+    }).join('')}</div>` : '<p class="habit-empty-line">还没有备注或原因。点「写今天」记一笔。</p>'}
+  `;
+}
+
+// ---------------- 全局统计 ----------------
+function renderStatsCenter(container, data) {
   const today = todayStr();
-  const initial = theme || {
-    name: '', color: HABIT_COLORS[data.themes.length % HABIT_COLORS.length].value,
-    kind: 'build', record_mode: 'success', frequency: 'daily',
-    weekdays: [1, 2, 3, 4, 5], start_date: today,
-  };
-  let color = initial.color;
-  let kind = initial.kind;
-  let mode = initial.record_mode;
-  let frequency = initial.frequency;
-  let weekdays = new Set(initial.weekdays);
-  let modeTouched = isEdit;
+  const habits = data.habits.filter((h) => !h.archived_at);
+  const summary = todaySummary(data, today);
+  const from = statsRange === 'week' ? weekStart(today) : statsRange === 'month' ? `${today.slice(0, 8)}01` : `${today.slice(0, 4)}-01-01`;
+  const rows = habits.map((h) => {
+    const st = computeStats(h, data.records[h.id] || {}, today);
+    return { h, st };
+  });
+  const reasonMap = new Map();
+  for (const h of habits) {
+    for (const r of reasonStats(h, data.records[h.id] || {}, from, today)) {
+      reasonMap.set(r.reason, (reasonMap.get(r.reason) || 0) + r.count);
+    }
+  }
+  const reasons = [...reasonMap.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count);
+  const buildTrend = { labels: [], values: [] };
+  const quitTrend = { labels: [], values: [] };
+  const sample = habits.find((h) => h.kind === 'build') || habits[0];
+  if (sample) {
+    const t = trendBuckets(sample, {}, statsRange, today);
+    buildTrend.labels = t.labels;
+    quitTrend.labels = t.labels;
+  }
+  for (const h of habits.filter((x) => x.kind === 'build')) {
+    const t = trendBuckets(h, data.records[h.id] || {}, statsRange, today);
+    t.values.forEach((v, i) => { buildTrend.values[i] = (buildTrend.values[i] || 0) + v; });
+  }
+  for (const h of habits.filter((x) => x.kind === 'quit')) {
+    const t = trendBuckets(h, data.records[h.id] || {}, statsRange, today);
+    t.values.forEach((v, i) => { quitTrend.values[i] = (quitTrend.values[i] || 0) + v; });
+  }
 
-  const weekdayButtons = () => WEEKDAY_NAMES_SHORT.map((label, i) => `
-    <button type="button" class="checkin-weekday ${weekdays.has(i + 1) ? 'is-selected' : ''}" data-weekday="${i + 1}">${label}</button>
-  `).join('');
-
-  const colorButtons = () => HABIT_COLORS.map((c) => `
-    <button type="button" class="checkin-color ${c.value === color ? 'is-selected' : ''}" data-color="${c.value}"
-      style="--swatch:${c.value}" aria-label="${c.name}"></button>
-  `).join('');
-
-  const modal = new Modal(isEdit ? '编辑打卡主题' : '新建打卡主题', `
-    <div class="form-group">
-      <label class="form-label" for="ck-name">名称</label>
-      <input class="form-input" id="ck-name" maxlength="20" value="${isEdit ? escapeHtml(theme.name) : ''}" placeholder="比如：背单词 / 不玩手机">
-    </div>
-    <div class="form-group">
-      <label class="form-label">颜色</label>
-      <div class="checkin-color-picker" id="ck-colors">${colorButtons()}</div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">类型</label>
-      <div class="seg checkin-seg" id="ck-kind">
-        <button type="button" class="seg-item ${kind === 'build' ? 'active' : ''}" data-kind="build">养成</button>
-        <button type="button" class="seg-item ${kind === 'quit' ? 'active' : ''}" data-kind="quit">戒除</button>
+  container.innerHTML = `
+    <div class="page-header habit-page-head">
+      <div class="page-heading habit-detail-title">
+        <button class="habit-back" id="stats-back" type="button" aria-label="返回">${ICON_BACK}</button>
+        <div class="habit-title-wrap">
+          <h2 class="page-title">统计</h2>
+          <span class="page-meta">全部习惯 · 真实记录</span>
+        </div>
       </div>
-      <p class="settings-hint">养成是想坚持的事；戒除是想戒掉的事。</p>
     </div>
-    <div class="form-group">
-      <label class="form-label">记录方式</label>
-      <div class="checkin-mode-cards" id="ck-modes">
-        <button type="button" class="checkin-mode-card ${mode === 'success' ? 'is-selected' : ''}" data-mode="success" ${isEdit ? 'disabled' : ''}>
-          <span class="checkin-mode-title">坚持时记录</span>
-          <span class="checkin-mode-desc">做到后点一下。没点算没完成。</span>
+    <div class="habit-stats-center">
+      <div class="habit-range">${rangeButtons(statsRange)}</div>
+      <div class="habit-summary">
+        <div class="habit-summary-card is-build"><div class="habit-summary-label">今日坚持</div><div class="habit-summary-main">${summary.buildMet}<span>/${summary.buildTotal}</span></div><div class="habit-summary-sub">已达标</div></div>
+        <div class="habit-summary-card is-quit"><div class="habit-summary-label">今日戒除</div><div class="habit-summary-main">${summary.quitHolding}<span> 项</span></div><div class="habit-summary-sub">${summary.quitOver ? `${summary.quitOver} 项有记录` : '守住中'}</div></div>
+      </div>
+      ${habits.length ? `<div class="habit-overview-list">${rows.map(({ h, st }) => `
+        <button class="habit-overview-row" data-open-habit="${h.id}" type="button">
+          <span class="habit-dot" style="background:${h.color}"></span>
+          <div><strong>${escapeHtml(h.name)}</strong><span>${h.kind === 'build' ? '坚持' : '戒除'} · ${targetLabel(h)}</span></div>
+          <div class="habit-overview-nums"><strong>${st.current}</strong><span>${st.unit === 'week' ? '周' : '天'}连续</span></div>
+          <div class="habit-overview-rate">${st.rate == null ? '—' : Math.round(st.rate * 100) + '%'}</div>
         </button>
-        <button type="button" class="checkin-mode-card ${mode === 'slip' ? 'is-selected' : ''}" data-mode="slip" ${isEdit ? 'disabled' : ''}>
-          <span class="checkin-mode-title">破功时记录</span>
-          <span class="checkin-mode-desc">只在没做到时点一下。没点算守住。</span>
-        </button>
-      </div>
-      <p class="settings-hint">${isEdit ? '记录方式创建后不能修改。' : '创建后不能改；想换方式就新建一个主题。'}</p>
+      `).join('')}</div>` : '<p class="habit-empty-line">还没有习惯。</p>'}
+      <div class="habit-chart-card"><div class="habit-chart-head"><strong>坚持完成量</strong><span>${statsRange === 'week' ? '本周' : statsRange === 'month' ? '本月' : '全年'}</span></div>${barChart(buildTrend.labels, buildTrend.values, 0, 'build')}</div>
+      <div class="habit-chart-card"><div class="habit-chart-head"><strong>戒除记录量</strong><span>越少越好</span></div>${barChart(quitTrend.labels, quitTrend.values, 0, 'quit')}</div>
+      <div class="habit-reason-card"><div class="habit-chart-head"><strong>原因分布</strong><span>全部习惯</span></div>${reasonBars(reasons)}</div>
     </div>
-    <div class="form-group">
-      <label class="form-label">重复</label>
-      <div class="seg checkin-seg" id="ck-frequency">
-        <button type="button" class="seg-item ${frequency === 'daily' ? 'active' : ''}" data-frequency="daily">每天</button>
-        <button type="button" class="seg-item ${frequency === 'weekly' ? 'active' : ''}" data-frequency="weekly">指定星期</button>
-      </div>
-      <div class="checkin-weekdays" id="ck-weekdays" ${frequency === 'weekly' ? '' : 'hidden'}>
-        ${weekdayButtons()}
-      </div>
-    </div>
-    ${isEdit ? '' : `
-      <div class="form-group">
-        <label class="form-label" for="ck-start">开始日期</label>
-        <input class="form-input" type="date" id="ck-start" max="${today}" value="${initial.start_date}">
-      </div>
-    `}
-    ${isEdit ? '<p class="settings-hint">修改重复规则会重新计算历史连续和完成率。</p>' : ''}
-    <div class="form-actions">
-      <button class="btn btn-secondary" id="ck-cancel" type="button">取消</button>
-      <button class="btn btn-primary" id="ck-save" type="button">${isEdit ? '保存' : '创建'}</button>
+  `;
+
+  container.querySelector('#stats-back')?.addEventListener('click', () => { view = 'list'; rerender(false); });
+  container.querySelectorAll('[data-range]').forEach((btn) => btn.addEventListener('click', () => { statsRange = btn.dataset.range; rerender(true); }));
+  container.querySelectorAll('[data-open-habit]').forEach((btn) => btn.addEventListener('click', () => {
+    detailId = btn.dataset.openHabit; view = 'detail'; detailTab = 'stats'; calYear = null; calMonth = null; heatYear = null;
+    rerender(false);
+  }));
+}
+
+// ---------------- 快速记录 / 破戒 ----------------
+function suggestAmounts(habit) {
+  if (habit.kind === 'quit') return [1, 2, 3, 5];
+  if (habit.track === 'duration') return [5, 10, 15, 30];
+  if (habit.track === 'quantity') return [1, 2, 3, 5];
+  return [1];
+}
+
+function openLogSheet(habit, date, after) {
+  const isQuit = habit.kind === 'quit';
+  const presets = suggestAmounts(habit);
+  const modal = new Modal(isQuit ? '记录一次' : '记录进度', `
+    <div class="habit-sheet" style="${vars(habit)}">
+      <div class="habit-sheet-meta">${fmtMonthDay(date)} · ${escapeHtml(habit.name)}</div>
+      <div class="habit-sheet-target">${isQuit ? progressText(habit, computeStats(habit, loadCheckinData().records[habit.id] || {}, todayStr())) : `今天目标 ${n(computeStats(habit, loadCheckinData().records[habit.id] || {}, todayStr()).todayTarget)} ${unitLabel(habit)}`}</div>
+      <div class="habit-presets">${presets.map((v) => `<button type="button" class="habit-preset" data-amount="${v}">${v}${unitLabel(habit)}</button>`).join('')}</div>
+      <label class="habit-field"><span>数量</span><input class="form-input" id="habit-log-amount" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="输入数量"></label>
+      ${isQuit ? `<label class="habit-field"><span>原因</span><select class="form-select" id="habit-log-reason"><option value="">不选</option>${REASONS.map((r) => `<option value="${r}">${r}</option>`).join('')}</select></label>` : ''}
+      <label class="habit-field"><span>备注</span><textarea class="form-textarea" id="habit-log-note" maxlength="200" placeholder="可选"></textarea></label>
+      <div class="form-actions"><button class="btn btn-secondary" id="habit-log-cancel" type="button">取消</button><button class="btn btn-primary" id="habit-log-save" type="button">保存</button></div>
     </div>
   `);
   modal.show();
   const body = modal.getContent();
-  body.querySelector('#ck-name')?.focus();
+  body.querySelectorAll('.habit-preset').forEach((btn) => btn.addEventListener('click', () => {
+    body.querySelector('#habit-log-amount').value = btn.dataset.amount;
+    body.querySelectorAll('.habit-preset').forEach((b) => b.classList.toggle('active', b === btn));
+  }));
+  body.querySelector('#habit-log-cancel')?.addEventListener('click', () => modal.close());
+  body.querySelector('#habit-log-save')?.addEventListener('click', () => {
+    const amount = Number(body.querySelector('#habit-log-amount').value);
+    if (!amount || amount <= 0) { showToast('请输入数量', 'error'); return; }
+    const latest = loadCheckinData();
+    const h = habitById(latest, habit.id);
+    if (!h) return;
+    const prev = beforeLongest(h, latest);
+    const note = body.querySelector('#habit-log-note').value.trim();
+    const reason = body.querySelector('#habit-log-reason')?.value || '';
+    if (isQuit) addSlip(latest, habit.id, date, amount, { note, reason }, todayStr());
+    else addProgress(latest, habit.id, date, amount, { note }, todayStr());
+    commit(latest, habit.id, date, prev, isQuit ? '已记录' : '已记下');
+    modal.close();
+    if (after) after(); else rerender(false);
+  });
+}
 
-  const syncModes = () => {
-    body.querySelectorAll('#ck-modes .checkin-mode-card').forEach((btn) => {
-      btn.classList.toggle('is-selected', btn.dataset.mode === mode);
-      const desc = btn.querySelector('.checkin-mode-desc');
-      if (!desc) return;
-      if (btn.dataset.mode === 'success') {
-        desc.textContent = kind === 'quit' ? '做到后点一下。没点算没守住。' : '做到后点一下。没点算没完成。';
-      } else {
-        desc.textContent = kind === 'quit' ? '只在没做到时点一下。没点算守住。' : '只在没做到时点一下。没点算完成。';
-      }
+function openSlipSheet(habit, date) {
+  const modal = new Modal('记录破戒', `
+    <div class="habit-sheet" style="${vars(habit)}">
+      <p class="habit-sheet-hint">记一笔破戒不会抹掉过去的历史，当前连续会从明天重新开始。</p>
+      <div class="habit-reason-chips" id="slip-reasons">
+        ${REASONS.map((r) => `<button type="button" class="habit-reason-chip" data-reason="${r}">${r}</button>`).join('')}
+      </div>
+      <label class="habit-field"><span>备注</span><textarea class="form-textarea" id="slip-note" maxlength="200" placeholder="可选，比如当时的场景"></textarea></label>
+      <div class="form-actions"><button class="btn btn-secondary" id="slip-cancel" type="button">取消</button><button class="btn btn-primary" id="slip-save" type="button">记录</button></div>
+    </div>
+  `);
+  modal.show();
+  const body = modal.getContent();
+  let reason = '';
+  body.querySelectorAll('#slip-reasons [data-reason]').forEach((btn) => btn.addEventListener('click', () => {
+    reason = btn.dataset.reason;
+    body.querySelectorAll('#slip-reasons [data-reason]').forEach((b) => b.classList.toggle('active', b === btn));
+  }));
+  body.querySelector('#slip-cancel')?.addEventListener('click', () => modal.close());
+  body.querySelector('#slip-save')?.addEventListener('click', () => {
+    const latest = loadCheckinData();
+    const h = habitById(latest, habit.id);
+    if (!h) return;
+    const prev = beforeLongest(h, latest);
+    addSlip(latest, habit.id, date, 1, { reason, note: body.querySelector('#slip-note').value.trim() }, todayStr());
+    commit(latest, habit.id, date, prev, '记下了，明天重新开始');
+    modal.close();
+    rerender(false);
+  });
+}
+
+// ---------------- 某一天 ----------------
+function openDaySheet(habitId, date) {
+  const modal = new Modal(` ${fmtMonthDay(date)}`, '');
+  modal.show();
+  const body = modal.getContent();
+  const render = () => {
+    const data = loadCheckinData();
+    const habit = habitById(data, habitId);
+    if (!habit) { modal.close(); return; }
+    const status = dayStatus(habit, data.records[habitId] || {}, date, todayStr());
+    const day = data.records[habitId]?.[date] || { events: [], note: '', reason: '' };
+    const events = day.events || [];
+    const stats = computeStats(habit, data.records[habitId] || {}, todayStr());
+    const future = date > todayStr();
+    const canEdit = !future;
+    body.innerHTML = `
+      <div class="habit-sheet" style="${vars(habit)}">
+        <div class="habit-sheet-status"><span class="habit-pill is-${status}">${dayStatusText(status)}</span><span>${escapeHtml(habit.name)}</span></div>
+        <div class="habit-sheet-target">${habit.kind === 'build' ? `${n(dayAmount(habit, day))} / ${n(stats.todayTarget)} ${unitLabel(habit)}` : `${n(daySlipAmount(habit, day))} ${unitLabel(habit)} ${habit.quit_mode === 'abstain' ? '记录' : '用量'}`}</div>
+        ${events.length ? `<div class="habit-event-list">${events.map((ev) => `
+          <div class="habit-event">
+            <div><strong>${eventLabel(ev, habit)}</strong><span>${ev.at ? ev.at.slice(11, 16) : ''} ${ev.reason ? '· ' + escapeHtml(ev.reason) : ''}</span>${ev.note ? `<p>${escapeHtml(ev.note)}</p>` : ''}</div>
+            ${canEdit ? `<div class="habit-event-actions"><button data-edit="${ev.id}" type="button" aria-label="编辑">${ICON_EDIT}</button><button data-del="${ev.id}" type="button" aria-label="删除">${ICON_TRASH}</button></div>` : ''}
+          </div>
+        `).join('')}</div>` : '<p class="habit-empty-line">这一天还没有记录。</p>'}
+        ${canEdit ? `
+          <div class="habit-day-add">
+            <label class="habit-field"><span>${habit.kind === 'quit' ? '记录数量' : '记录进度'}</span><input class="form-input" id="day-amount" type="number" min="0.1" step="0.1" placeholder="${habit.kind === 'quit' ? '1' : '数量'}"></label>
+            ${habit.kind === 'quit' ? `<label class="habit-field"><span>原因</span><select class="form-select" id="day-reason"><option value="">不选</option>${REASONS.map((r) => `<option value="${r}">${r}</option>`).join('')}</select></label>` : ''}
+            <label class="habit-field"><span>备注</span><input class="form-input" id="day-note" maxlength="200" placeholder="可选"></label>
+            <div class="form-actions"><button class="btn btn-secondary" id="day-add-btn" type="button">记一笔</button>${habit.kind === 'build' ? `<button class="btn btn-primary" id="day-fill-btn" type="button">补齐目标</button>` : ''}</div>
+          </div>
+        ` : '<p class="habit-empty-line">未来日期不能补录。</p>'}
+        <div class="habit-day-reflection">
+          <label class="habit-field"><span>当天复盘</span><textarea class="form-textarea" id="day-reflection" maxlength="500" placeholder="写下感受、原因或明天怎么调整">${escapeHtml(day.note || '')}</textarea></label>
+          <label class="habit-field"><span>原因</span><select class="form-select" id="day-reflection-reason"><option value="">不选</option>${REASONS.map((r) => `<option value="${r}" ${day.reason === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+          <button class="btn btn-secondary btn-sm" id="day-save-reflection" type="button">保存复盘</button>
+        </div>
+      </div>
+    `;
+    body.querySelectorAll('[data-edit]').forEach((btn) => btn.addEventListener('click', () => {
+      const ev = events.find((e) => e.id === btn.dataset.edit);
+      if (ev) openEventEditor(habit, date, ev, render);
+    }));
+    body.querySelectorAll('[data-del]').forEach((btn) => btn.addEventListener('click', () => {
+      showConfirm('删除这条记录？', () => {
+        const latest = loadCheckinData();
+        const h = habitById(latest, habitId);
+        const prev = beforeLongest(h, latest);
+        deleteHabitEvent(latest, habitId, date, btn.dataset.del);
+        commit(latest, habitId, date, prev, '已删除');
+        rerender(true);
+        render();
+      });
+    }));
+    body.querySelector('#day-add-btn')?.addEventListener('click', () => {
+      const amount = Number(body.querySelector('#day-amount').value);
+      if (!amount || amount <= 0) { showToast('请输入数量', 'error'); return; }
+      const latest = loadCheckinData();
+      const h = habitById(latest, habitId);
+      const prev = beforeLongest(h, latest);
+      const note = body.querySelector('#day-note').value.trim();
+      const reason = body.querySelector('#day-reason')?.value || '';
+      if (habit.kind === 'quit') addSlip(latest, habitId, date, amount, { note, reason }, todayStr());
+      else addProgress(latest, habitId, date, amount, { note }, todayStr());
+      commit(latest, habitId, date, prev, '已记下');
+      rerender(true);
+      render();
+    });
+    body.querySelector('#day-fill-btn')?.addEventListener('click', () => {
+      const latest = loadCheckinData();
+      const h = habitById(latest, habitId);
+      const prev = beforeLongest(h, latest);
+      quickComplete(latest, habitId, date, todayStr());
+      commit(latest, habitId, date, prev, '已补齐');
+      rerender(true);
+      render();
+    });
+    body.querySelector('#day-save-reflection')?.addEventListener('click', () => {
+      const latest = loadCheckinData();
+      const note = body.querySelector('#day-reflection').value.trim();
+      const reason = body.querySelector('#day-reflection-reason').value;
+      setDayMeta(latest, habitId, date, { note, reason });
+      saveCheckinData(latest);
+      showToast('复盘已保存', 'success');
+      rerender(true);
+      render();
     });
   };
-  syncModes();
+  render();
+}
 
-  body.querySelectorAll('#ck-colors [data-color]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      color = btn.dataset.color;
-      body.querySelectorAll('#ck-colors [data-color]').forEach((b) => b.classList.toggle('is-selected', b === btn));
+function dayStatusText(status) {
+  const map = {
+    done: '已达标', partial: '部分完成', pending: '进行中', missed: '未达标', 'none': '未安排',
+    clean: '守住', holding: '守住中', slip: '破戒', within: '未超限', over: '超限',
+    rest: '休息', paused: '暂停', off: '未安排', extra: '额外记录', future: '未来', archived: '归档',
+  };
+  return map[status] || status;
+}
+function eventLabel(ev, habit) {
+  if (ev.type === 'complete') return '完成';
+  if (ev.type === 'progress') return `进度 +${n(ev.amount)}${unitLabel(habit)}`;
+  if (ev.type === 'slip') return `${habit.quit_mode === 'abstain' ? '破戒' : '记录'} ${n(ev.amount)}${unitLabel(habit)}`;
+  if (ev.type === 'kept') return '确认守住';
+  if (ev.type === 'miss') return '没做到';
+  return ev.type;
+}
+
+function openEventEditor(habit, date, ev, onDone) {
+  const modal = new Modal('编辑记录', `
+    <div class="habit-sheet" style="${vars(habit)}">
+      <label class="habit-field"><span>数量</span><input class="form-input" id="ev-amount" type="number" min="0" step="0.1" value="${ev.amount}"></label>
+      <label class="habit-field"><span>原因</span><select class="form-select" id="ev-reason"><option value="">不选</option>${REASONS.map((r) => `<option value="${r}" ${ev.reason === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+      <label class="habit-field"><span>备注</span><textarea class="form-textarea" id="ev-note" maxlength="200">${escapeHtml(ev.note || '')}</textarea></label>
+      <div class="form-actions"><button class="btn btn-secondary" id="ev-cancel" type="button">取消</button><button class="btn btn-primary" id="ev-save" type="button">保存</button></div>
+    </div>
+  `);
+  modal.show();
+  const body = modal.getContent();
+  body.querySelector('#ev-cancel')?.addEventListener('click', () => modal.close());
+  body.querySelector('#ev-save')?.addEventListener('click', () => {
+    const latest = loadCheckinData();
+    updateHabitEvent(latest, habit.id, date, ev.id, {
+      amount: Number(body.querySelector('#ev-amount').value),
+      note: body.querySelector('#ev-note').value,
+      reason: body.querySelector('#ev-reason').value,
     });
+    saveCheckinData(latest);
+    modal.close();
+    showToast('已保存', 'success');
+    rerender(true);
+    onDone?.();
   });
+}
 
-  body.querySelectorAll('#ck-kind [data-kind]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      kind = btn.dataset.kind;
-      body.querySelectorAll('#ck-kind [data-kind]').forEach((b) => b.classList.toggle('active', b === btn));
-      if (!isEdit && !modeTouched) {
-        mode = kind === 'quit' ? 'slip' : 'success';
-      }
-      syncModes();
+// ---------------- 休息日 ----------------
+function openRestSheet(habit) {
+  const modal = new Modal('休息日', '');
+  modal.show();
+  const body = modal.getContent();
+  const render = () => {
+    const data = loadCheckinData();
+    const h = habitById(data, habit.id);
+    if (!h) { modal.close(); return; }
+    body.innerHTML = `
+      <div class="habit-sheet" style="${vars(habit)}">
+        <p class="habit-sheet-hint">固定休息日每周生效；临时休息日只跳过指定日期。休息日不计入失败，也不产生提醒。</p>
+        <div class="habit-field"><span>固定休息</span><div class="habit-chip-row" id="rest-weekdays">
+          ${WEEKDAY_NAMES_SHORT.map((label, i) => `<button type="button" class="habit-chip ${h.rest_weekdays.includes(i + 1) ? 'active' : ''}" data-rest-weekday="${i + 1}">${label}</button>`).join('')}
+        </div></div>
+        <div class="habit-field"><span>临时休息</span><div class="habit-rest-list">
+          ${h.rest_dates.length ? h.rest_dates.map((d) => `<span class="habit-rest-chip">${fmtMonthDay(d)}<button type="button" data-rest-del="${d}" aria-label="移除">×</button></span>`).join('') : '<span class="habit-empty-line">暂无</span>'}
+        </div></div>
+        <div class="habit-field"><span>添加日期</span><div class="habit-inline-form"><input type="date" class="form-input" id="rest-date" min="${todayStr()}"><button class="btn btn-secondary btn-sm" id="rest-add" type="button">添加</button></div></div>
+      </div>
+    `;
+    body.querySelectorAll('[data-rest-weekday]').forEach((btn) => btn.addEventListener('click', () => {
+      const latest = loadCheckinData();
+      const target = habitById(latest, habit.id);
+      const d = Number(btn.dataset.restWeekday);
+      if (target.rest_weekdays.includes(d)) target.rest_weekdays = target.rest_weekdays.filter((x) => x !== d);
+      else target.rest_weekdays.push(d);
+      target.rest_weekdays.sort((a, b) => a - b);
+      saveCheckinData(latest);
+      rerender(true);
+      render();
+    }));
+    body.querySelectorAll('[data-rest-del]').forEach((btn) => btn.addEventListener('click', () => {
+      const latest = loadCheckinData();
+      removeRestDate(habitById(latest, habit.id), btn.dataset.restDel);
+      saveCheckinData(latest);
+      rerender(true);
+      render();
+    }));
+    body.querySelector('#rest-add')?.addEventListener('click', () => {
+      const value = body.querySelector('#rest-date').value;
+      if (!value) return;
+      if (value < todayStr()) { showToast('不能添加过去的临时休息日', 'error'); return; }
+      const latest = loadCheckinData();
+      addRestDate(habitById(latest, habit.id), value);
+      saveCheckinData(latest);
+      rerender(true);
+      render();
     });
-  });
+  };
+  render();
+}
 
-  body.querySelectorAll('#ck-modes [data-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (isEdit) return;
-      mode = btn.dataset.mode;
-      modeTouched = true;
-      syncModes();
-    });
-  });
+// ---------------- 新建/编辑表单 ----------------
+function openHabitForm(habit, onSaved) {
+  const isEdit = !!habit;
+  const data = loadCheckinData();
+  const today = todayStr();
+  const todos = loadTodos();
+  const initial = habit || {
+    name: '', color: HABIT_COLORS[data.habits.length % HABIT_COLORS.length].value,
+    kind: 'build', track: 'completion', unit: '次', target: 1, target_scope: 'daily',
+    quit_mode: 'abstain', limit: 1, limit_scope: 'daily',
+    schedule: { type: 'daily', weekdays: [], weekly_count: 3, interval: 2, anchor: today },
+    start_date: today, rest_weekdays: [], rest_dates: [],
+    reminder_time: null, todo_id: null, generate_todo: false, note: '',
+  };
+  let kind = initial.kind;
+  let track = initial.track;
+  let quitMode = initial.quit_mode;
+  let color = initial.color;
+  let scheduleType = initial.schedule?.type || 'daily';
+  let todoMode = initial.generate_todo ? 'generate' : (initial.todo_id ? 'link' : 'none');
+  let restWeekdays = new Set(initial.rest_weekdays || []);
+  let restDates = [...(initial.rest_dates || [])];
 
-  body.querySelectorAll('#ck-frequency [data-frequency]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      frequency = btn.dataset.frequency;
-      body.querySelectorAll('#ck-frequency [data-frequency]').forEach((b) => b.classList.toggle('active', b === btn));
-      const holder = body.querySelector('#ck-weekdays');
-      if (holder) holder.hidden = frequency !== 'weekly';
-      if (frequency === 'weekly' && weekdays.size === 0) {
-        [1, 2, 3, 4, 5].forEach((d) => weekdays.add(d));
-        body.querySelectorAll('#ck-weekdays [data-weekday]').forEach((b) => {
-          b.classList.toggle('is-selected', weekdays.has(Number(b.dataset.weekday)));
-        });
-      }
-    });
-  });
+  const modal = new Modal(isEdit ? '编辑习惯' : '新建习惯', `
+    <div class="habit-form" style="--habit:${color};--habit-ink:${colorInk(color)}">
+      <div class="habit-form-section">
+        <label class="habit-field"><span>名称</span><input class="form-input" id="hf-name" maxlength="20" value="${isEdit ? escapeHtml(habit.name) : ''}" placeholder="比如：阅读 30 分钟 / 不玩手机"></label>
+        <div class="habit-field"><span>颜色</span><div class="habit-color-picker" id="hf-colors">
+          ${HABIT_COLORS.map((c) => `<button type="button" class="habit-color ${c.value === color ? 'active' : ''}" data-color="${c.value}" style="--swatch:${c.value}" aria-label="${c.name}"></button>`).join('')}
+        </div></div>
+        <div class="habit-field"><span>类型</span><div class="seg habit-form-seg" id="hf-kind">
+          <button type="button" class="seg-item ${kind === 'build' ? 'active' : ''}" data-kind="build">坚持</button>
+          <button type="button" class="seg-item ${kind === 'quit' ? 'active' : ''}" data-kind="quit">戒除</button>
+        </div></div>
+      </div>
 
-  body.querySelectorAll('#ck-weekdays [data-weekday]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const day = Number(btn.dataset.weekday);
-      if (weekdays.has(day)) weekdays.delete(day);
-      else weekdays.add(day);
-      btn.classList.toggle('is-selected', weekdays.has(day));
-    });
-  });
+      <div class="habit-form-section" id="hf-build">
+        <div class="habit-field"><span>记录什么</span><div class="seg habit-form-seg" id="hf-track">
+          <button type="button" class="seg-item ${track === 'completion' ? 'active' : ''}" data-track="completion">完成</button>
+          <button type="button" class="seg-item ${track === 'quantity' ? 'active' : ''}" data-track="quantity">数量</button>
+          <button type="button" class="seg-item ${track === 'duration' ? 'active' : ''}" data-track="duration">时长</button>
+        </div></div>
+        <div class="habit-inline-form">
+          <label class="habit-field"><span>单位</span><input class="form-input" id="hf-unit" maxlength="8" value="${escapeHtml(initial.unit || '次')}" placeholder="次 / 分钟 / 杯"></label>
+          <label class="habit-field"><span>目标</span><input class="form-input" id="hf-target" type="number" min="0.1" step="0.1" value="${initial.target || 1}"></label>
+        </div>
+        <div class="habit-field"><span>目标周期</span><div class="seg habit-form-seg" id="hf-scope">
+          <button type="button" class="seg-item ${initial.target_scope === 'daily' ? 'active' : ''}" data-scope="daily">每天</button>
+          <button type="button" class="seg-item ${initial.target_scope === 'weekly' ? 'active' : ''}" data-scope="weekly">每周</button>
+        </div></div>
+      </div>
 
-  body.querySelector('#ck-cancel')?.addEventListener('click', () => modal.close());
-  body.querySelector('#ck-save')?.addEventListener('click', () => {
-    const name = body.querySelector('#ck-name').value.trim();
+      <div class="habit-form-section" id="hf-quit">
+        <div class="habit-field"><span>限制方式</span><div class="seg habit-form-seg" id="hf-quitmode">
+          <button type="button" class="seg-item ${quitMode === 'abstain' ? 'active' : ''}" data-quit="abstain">完全戒除</button>
+          <button type="button" class="seg-item ${quitMode === 'count' ? 'active' : ''}" data-quit="count">次数</button>
+          <button type="button" class="seg-item ${quitMode === 'quantity' ? 'active' : ''}" data-quit="quantity">数量</button>
+        </div></div>
+        <div class="habit-inline-form" id="hf-quit-limit">
+          <label class="habit-field"><span>单位</span><input class="form-input" id="hf-quit-unit" maxlength="8" value="${escapeHtml(initial.unit || '次')}" placeholder="次 / 杯"></label>
+          <label class="habit-field"><span>上限</span><input class="form-input" id="hf-limit" type="number" min="0.1" step="0.1" value="${initial.limit || 1}"></label>
+        </div>
+        <div class="habit-field" id="hf-limit-scope"><span>限制周期</span><div class="seg habit-form-seg" id="hf-limitscope">
+          <button type="button" class="seg-item ${initial.limit_scope === 'daily' ? 'active' : ''}" data-limitscope="daily">每天</button>
+          <button type="button" class="seg-item ${initial.limit_scope === 'weekly' ? 'active' : ''}" data-limitscope="weekly">每周</button>
+        </div></div>
+      </div>
+
+      <div class="habit-form-section">
+        <div class="habit-field"><span>执行计划</span><div class="seg habit-form-seg" id="hf-schedule">
+          <button type="button" class="seg-item ${scheduleType === 'daily' ? 'active' : ''}" data-schedule="daily">每天</button>
+          <button type="button" class="seg-item ${scheduleType === 'weekdays' ? 'active' : ''}" data-schedule="weekdays">星期</button>
+          <button type="button" class="seg-item ${scheduleType === 'weekly_count' ? 'active' : ''}" data-schedule="weekly_count">每周N次</button>
+          <button type="button" class="seg-item ${scheduleType === 'every_n_days' ? 'active' : ''}" data-schedule="every_n_days">隔N天</button>
+        </div></div>
+        <div class="habit-field" id="hf-weekdays"><span>执行星期</span><div class="habit-chip-row" id="hf-weekday-chips">
+          ${WEEKDAY_NAMES_SHORT.map((label, i) => `<button type="button" class="habit-chip ${(initial.schedule?.weekdays || []).includes(i + 1) ? 'active' : ''}" data-weekday="${i + 1}">${label}</button>`).join('')}
+        </div></div>
+        <div class="habit-field" id="hf-weekly-count"><span>每周次数</span><input class="form-input" id="hf-weekly" type="number" min="1" max="7" value="${initial.schedule?.weekly_count || 3}"></div>
+        <div class="habit-inline-form" id="hf-interval">
+          <label class="habit-field"><span>每隔几天</span><input class="form-input" id="hf-interval-n" type="number" min="2" max="365" value="${initial.schedule?.interval || 2}"></label>
+          <label class="habit-field"><span>从哪天开始</span><input class="form-input" id="hf-anchor" type="date" max="${today}" value="${initial.schedule?.anchor || today}"></label>
+        </div>
+      </div>
+
+      <div class="habit-form-section">
+        <label class="habit-field"><span>提醒时间</span><input class="form-input" id="hf-reminder" type="time" value="${initial.reminder_time || ''}"></label>
+        <p class="settings-hint">提醒沿用待办通知权限；暂停、休息和已归档时不会提醒。</p>
+        <div class="habit-field"><span>待办联动</span><div class="seg habit-form-seg" id="hf-todomode">
+          <button type="button" class="seg-item ${todoMode === 'none' ? 'active' : ''}" data-todomode="none">不联动</button>
+          <button type="button" class="seg-item ${todoMode === 'generate' ? 'active' : ''}" data-todomode="generate">生成待办</button>
+          <button type="button" class="seg-item ${todoMode === 'link' ? 'active' : ''}" data-todomode="link">关联待办</button>
+        </div></div>
+        <div class="habit-field" id="hf-todo-link"><span>选择待办</span><select class="form-select" id="hf-todo">
+          <option value="">不关联</option>
+          ${todos.map((t) => `<option value="${t.id}" ${initial.todo_id === t.id ? 'selected' : ''}>${escapeHtml(t.title)}</option>`).join('')}
+        </select></div>
+      </div>
+
+      <div class="habit-form-section">
+        <div class="habit-field"><span>固定休息</span><div class="habit-chip-row" id="hf-rest">
+          ${WEEKDAY_NAMES_SHORT.map((label, i) => `<button type="button" class="habit-chip ${restWeekdays.has(i + 1) ? 'active' : ''}" data-rest="${i + 1}">${label}</button>`).join('')}
+        </div></div>
+        <div class="habit-field"><span>临时休息</span><div class="habit-rest-list" id="hf-rest-list">${restDates.map((d) => `<span class="habit-rest-chip">${fmtMonthDay(d)}<button type="button" data-restdel="${d}" aria-label="移除">×</button></span>`).join('') || '<span class="habit-empty-line">暂无</span>'}</div></div>
+        <div class="habit-inline-form"><input type="date" class="form-input" id="hf-rest-date" min="${today}"><button class="btn btn-secondary btn-sm" id="hf-rest-add" type="button">加休息日</button></div>
+        ${isEdit ? '' : `<label class="habit-field"><span>开始日期</span><input class="form-input" id="hf-start" type="date" max="${today}" value="${initial.start_date}"></label>`}
+        <label class="habit-field"><span>备注</span><textarea class="form-textarea" id="hf-note" maxlength="500" placeholder="为什么做这件事（可选）">${isEdit ? escapeHtml(habit.note || '') : ''}</textarea></label>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" id="hf-cancel" type="button">取消</button>
+        <button class="btn btn-primary" id="hf-save" type="button">${isEdit ? '保存' : '创建'}</button>
+      </div>
+    </div>
+  `);
+  modal.show();
+  const body = modal.getContent();
+  const $ = (id) => body.querySelector(id);
+
+  const refresh = () => {
+    body.querySelector('.habit-form').style.setProperty('--habit', color);
+    body.querySelector('.habit-form').style.setProperty('--habit-ink', colorInk(color));
+    $('#hf-build').hidden = kind !== 'build';
+    $('#hf-quit').hidden = kind !== 'quit';
+    const weeklyCountBtn = body.querySelector('#hf-schedule [data-schedule="weekly_count"]');
+    if (weeklyCountBtn) weeklyCountBtn.disabled = kind === 'quit';
+    if (kind === 'quit' && scheduleType === 'weekly_count') {
+      scheduleType = 'daily';
+      body.querySelectorAll('#hf-schedule [data-schedule]').forEach((b) => b.classList.toggle('active', b.dataset.schedule === 'daily'));
+    }
+    $('#hf-weekdays').hidden = !['weekdays', 'weekly_count'].includes(scheduleType);
+    $('#hf-weekly-count').hidden = scheduleType !== 'weekly_count';
+    $('#hf-interval').hidden = scheduleType !== 'every_n_days';
+    $('#hf-quit-limit').hidden = quitMode === 'abstain';
+    $('#hf-limit-scope').hidden = quitMode === 'abstain';
+    if (kind === 'build' && track === 'completion') { $('#hf-unit').value = '次'; $('#hf-unit').disabled = true; }
+    else $('#hf-unit').disabled = false;
+    if (scheduleType === 'weekly_count') {
+      $('#hf-target').value = $('#hf-weekly').value || 3;
+      $('#hf-target').disabled = true;
+    } else if (kind === 'build' && track === 'completion') {
+      $('#hf-target').value = 1;
+      $('#hf-target').disabled = true;
+    } else {
+      $('#hf-target').disabled = false;
+    }
+    if (kind === 'quit' && quitMode === 'count') { $('#hf-quit-unit').value = '次'; $('#hf-quit-unit').disabled = true; }
+    else $('#hf-quit-unit').disabled = false;
+    $('#hf-todo-link').hidden = todoMode !== 'link';
+    const scope = body.querySelector('#hf-scope .active')?.dataset.scope || 'daily';
+    const canGenerate = (kind === 'build' && (track === 'completion' || scheduleType === 'weekly_count' || scope === 'daily'))
+      || (kind === 'quit' && quitMode === 'abstain');
+    const canLink = kind === 'build' || (kind === 'quit' && quitMode === 'abstain');
+    body.querySelector('[data-todomode="generate"]').disabled = !canGenerate;
+    body.querySelector('[data-todomode="link"]').disabled = !canLink;
+    if ((!canGenerate && todoMode === 'generate') || (!canLink && todoMode === 'link')) {
+      todoMode = 'none';
+      body.querySelectorAll('#hf-todomode [data-todomode]').forEach((b) => b.classList.toggle('active', b.dataset.todomode === 'none'));
+      $('#hf-todo-link').hidden = true;
+    }
+  };
+  refresh();
+
+  body.querySelectorAll('#hf-colors [data-color]').forEach((btn) => btn.addEventListener('click', () => {
+    color = btn.dataset.color;
+    body.querySelectorAll('#hf-colors [data-color]').forEach((b) => b.classList.toggle('active', b === btn));
+    refresh();
+  }));
+  body.querySelectorAll('#hf-kind [data-kind]').forEach((btn) => btn.addEventListener('click', () => {
+    kind = btn.dataset.kind;
+    body.querySelectorAll('#hf-kind [data-kind]').forEach((b) => b.classList.toggle('active', b === btn));
+    if (kind === 'quit' && todoMode === 'generate' && quitMode !== 'abstain') todoMode = 'none';
+    refresh();
+  }));
+  body.querySelectorAll('#hf-track [data-track]').forEach((btn) => btn.addEventListener('click', () => {
+    track = btn.dataset.track;
+    body.querySelectorAll('#hf-track [data-track]').forEach((b) => b.classList.toggle('active', b === btn));
+    if (track === 'quantity') $('#hf-unit').value = initial.unit === '次' ? '杯' : (initial.unit || '杯');
+    if (track === 'duration') $('#hf-unit').value = '分钟';
+    refresh();
+  }));
+  body.querySelectorAll('#hf-scope [data-scope]').forEach((btn) => btn.addEventListener('click', () => {
+    body.querySelectorAll('#hf-scope [data-scope]').forEach((b) => b.classList.toggle('active', b === btn));
+  }));
+  body.querySelectorAll('#hf-quitmode [data-quit]').forEach((btn) => btn.addEventListener('click', () => {
+    quitMode = btn.dataset.quit;
+    body.querySelectorAll('#hf-quitmode [data-quit]').forEach((b) => b.classList.toggle('active', b === btn));
+    if (quitMode !== 'abstain' && todoMode === 'generate') todoMode = 'none';
+    refresh();
+  }));
+  body.querySelectorAll('#hf-limitscope [data-limitscope]').forEach((btn) => btn.addEventListener('click', () => {
+    body.querySelectorAll('#hf-limitscope [data-limitscope]').forEach((b) => b.classList.toggle('active', b === btn));
+  }));
+  body.querySelectorAll('#hf-schedule [data-schedule]').forEach((btn) => btn.addEventListener('click', () => {
+    scheduleType = btn.dataset.schedule;
+    body.querySelectorAll('#hf-schedule [data-schedule]').forEach((b) => b.classList.toggle('active', b === btn));
+    if (scheduleType === 'weekdays' && !body.querySelector('#hf-weekday-chips .active')) {
+      body.querySelectorAll('#hf-weekday-chips [data-weekday]').forEach((b) => {
+        if ([1, 2, 3, 4, 5].includes(Number(b.dataset.weekday))) b.classList.add('active');
+      });
+    }
+    if (scheduleType === 'weekly_count') {
+      track = 'completion';
+      body.querySelectorAll('#hf-track [data-track]').forEach((b) => b.classList.toggle('active', b.dataset.track === 'completion'));
+      $('#hf-unit').value = '次';
+      $('#hf-target').value = $('#hf-weekly').value || 3;
+    } else if (track === 'completion') {
+      $('#hf-target').value = 1;
+    }
+    refresh();
+  }));
+  body.querySelectorAll('#hf-weekday-chips [data-weekday]').forEach((btn) => btn.addEventListener('click', () => btn.classList.toggle('active')));
+  body.querySelectorAll('#hf-rest [data-rest]').forEach((btn) => btn.addEventListener('click', () => {
+    const d = Number(btn.dataset.rest);
+    if (restWeekdays.has(d)) restWeekdays.delete(d); else restWeekdays.add(d);
+    btn.classList.toggle('active', restWeekdays.has(d));
+  }));
+  const renderRestDates = () => {
+    $('#hf-rest-list').innerHTML = restDates.length
+      ? restDates.map((d) => `<span class="habit-rest-chip">${fmtMonthDay(d)}<button type="button" data-restdel="${d}" aria-label="移除">×</button></span>`).join('')
+      : '<span class="habit-empty-line">暂无</span>';
+    body.querySelectorAll('#hf-rest-list [data-restdel]').forEach((btn) => btn.addEventListener('click', () => {
+      restDates = restDates.filter((d) => d !== btn.dataset.restdel);
+      renderRestDates();
+    }));
+  };
+  renderRestDates();
+  body.querySelector('#hf-rest-add')?.addEventListener('click', () => {
+    const value = $('#hf-rest-date').value;
+    if (!value || value < today) { showToast('请选择今天或之后的日期', 'error'); return; }
+    if (!restDates.includes(value)) restDates.push(value);
+    restDates.sort();
+    $('#hf-rest-date').value = '';
+    renderRestDates();
+  });
+  body.querySelectorAll('#hf-todomode [data-todomode]').forEach((btn) => btn.addEventListener('click', () => {
+    if (btn.disabled) return;
+    todoMode = btn.dataset.todomode;
+    body.querySelectorAll('#hf-todomode [data-todomode]').forEach((b) => b.classList.toggle('active', b === btn));
+    refresh();
+  }));
+  body.querySelector('#hf-cancel')?.addEventListener('click', () => modal.close());
+  body.querySelector('#hf-save')?.addEventListener('click', () => {
+    const name = $('#hf-name').value.trim();
     if (!name) { showToast('请输入名称', 'error'); return; }
-    if (frequency === 'weekly' && weekdays.size === 0) { showToast('至少选一个星期', 'error'); return; }
-    const startInput = body.querySelector('#ck-start');
-    const startDate = startInput ? startInput.value : theme.start_date;
-    if (!isDateStr(startDate) || startDate > today) { showToast('开始日期不能晚于今天', 'error'); return; }
-
+    const weekdays = [...body.querySelectorAll('#hf-weekday-chips .active')].map((b) => Number(b.dataset.weekday)).sort((a, b) => a - b);
+    if (scheduleType === 'weekdays' && !weekdays.length) { showToast('至少选一个星期', 'error'); return; }
+    if (scheduleType === 'weekly_count' && weekdays.length === 0) {
+      // 默认每天都可以执行
+      weekdays.push(1, 2, 3, 4, 5, 6, 7);
+    }
+    const schedule = {
+      type: scheduleType,
+      weekdays,
+      weekly_count: Number($('#hf-weekly').value) || 3,
+      interval: Number($('#hf-interval-n').value) || 2,
+      anchor: $('#hf-anchor').value || today,
+    };
+    if (scheduleType === 'weekly_count') {
+      track = 'completion';
+      $('#hf-target').value = schedule.weekly_count;
+      $('#hf-unit').value = '次';
+    }
+    const payload = {
+      name,
+      color,
+      kind,
+      track,
+      unit: kind === 'build' ? $('#hf-unit').value.trim() : $('#hf-quit-unit').value.trim(),
+      target: Number($('#hf-target').value) || 1,
+      target_scope: body.querySelector('#hf-scope .active')?.dataset.scope || 'daily',
+      quit_mode: quitMode,
+      limit: Number($('#hf-limit').value) || 1,
+      limit_scope: body.querySelector('#hf-limitscope .active')?.dataset.limitscope || 'daily',
+      schedule,
+      reminder_time: $('#hf-reminder').value || null,
+      todo_id: todoMode === 'link' ? ($('#hf-todo').value || null) : null,
+      generate_todo: todoMode === 'generate',
+      rest_weekdays: [...restWeekdays].sort((a, b) => a - b),
+      rest_dates: [...restDates].sort(),
+      note: $('#hf-note').value.trim(),
+      start_date: isEdit ? initial.start_date : ($('#hf-start').value || today),
+    };
     try {
+      const latest = loadCheckinData();
       if (isEdit) {
-        const latest = loadCheckinData();
-        const idx = latest.themes.findIndex((t) => t.id === theme.id);
-        if (idx < 0) throw new Error('主题不存在');
-        latest.themes[idx] = updateTheme(latest.themes[idx], {
-          name, color, kind, frequency,
-          weekdays: [...weekdays].sort((a, b) => a - b),
-        });
+        const idx = latest.habits.findIndex((h) => h.id === habit.id);
+        if (idx < 0) throw new Error('习惯不存在');
+        latest.habits[idx] = updateHabit(latest.habits[idx], payload);
         saveCheckinData(latest);
         showToast('已保存', 'success');
       } else {
-        const latest = loadCheckinData();
-        const created = createTheme({
-          name, color, kind, record_mode: mode, frequency,
-          weekdays: [...weekdays].sort((a, b) => a - b),
-          start_date: startDate,
-        });
-        latest.themes.push(created);
+        latest.habits.push(createHabit(payload));
         saveCheckinData(latest);
         showToast('已创建', 'success');
       }
       modal.close();
+      import('../checkin-bridge.js').then((m) => m.ensureHabitTodos()).catch(() => {});
       onSaved?.();
     } catch (err) {
-      showToast(err.code === 'record_mode_locked' ? '记录方式不能修改' : '保存失败：' + (err.message || err), 'error');
+      showToast('保存失败：' + (err.message || err), 'error');
     }
   });
 }
 
-// ---------- 首页卡片 ----------
+// ---------------- 首页卡片 ----------------
 export function renderHomeCheckinCard() {
   const el = document.getElementById('home-checkin');
   if (!el) return;
   const data = loadCheckinData();
   const today = todayStr();
-  const scheduled = data.themes.filter((t) => !t.archived_at && today >= t.start_date && isScheduled(t, today));
-  if (!scheduled.length) {
-    el.hidden = true;
-    el.innerHTML = '';
-    return;
-  }
+  const habits = data.habits.filter((h) => !h.archived_at && isScheduled(h, today));
+  if (!habits.length) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-
-  const success = scheduled.filter((t) => t.record_mode === 'success');
-  const slip = scheduled.filter((t) => t.record_mode === 'slip');
-  const pending = success.filter((t) => !hasRecord(data, t.id, today));
-  const done = success.filter((t) => hasRecord(data, t.id, today));
-  const doneCount = done.length;
-  const slipToday = slip.filter((t) => hasRecord(data, t.id, today)).length;
-
-  let head = `<div class="section-head"><h3 class="section-title">打卡</h3><button class="mini-more" id="go-checkin" type="button">全部 ›</button></div>`;
-  if (success.length) {
-    const percent = Math.round((doneCount / success.length) * 100);
-    head += `<div class="todo-progress-container">
-      <div class="todo-progress-bar"><div class="todo-progress-fill" style="width:${percent}%"></div></div>
-      <div class="todo-progress-text">${doneCount}/${success.length}</div>
+  const summary = todaySummary(data, today);
+  const shown = habits.slice(0, 3);
+  const rows = shown.map((h) => {
+    const st = computeStats(h, data.records[h.id] || {}, today);
+    const done = h.kind === 'build' && st.todayStatus === 'done';
+    const meta = h.kind === 'build'
+      ? progressText(h, st)
+      : (st.todayStatus === 'over' || st.todayStatus === 'slip' ? '今天已记录' : '守住中');
+    let quick = '';
+    if (h.kind === 'build' && h.track === 'completion') {
+      quick = `<button type="button" class="home-checkin-quick ${done ? 'is-done' : ''}" data-home-action="complete" data-home-id="${h.id}" aria-label="${done ? '取消' : '完成'} ${escapeHtml(h.name)}">${ICON_CHECK}</button>`;
+    } else if (h.kind === 'build' || h.quit_mode !== 'abstain') {
+      quick = `<button type="button" class="home-checkin-quick is-plus" data-home-action="log" data-home-id="${h.id}" aria-label="记录 ${escapeHtml(h.name)}">${ICON_PLUS}</button>`;
+    } else {
+      quick = `<span class="home-checkin-state">${ICON_SHIELD}</span>`;
+    }
+    return `<div class="mini-todo home-checkin-row">
+      <span class="home-checkin-dot" style="background:${h.color}"></span>
+      <button type="button" class="mini-body home-checkin-open" data-home-habit="${h.id}">
+        <span class="mini-title">${escapeHtml(h.name)}</span><span class="mini-meta">${meta}</span>
+      </button>
+      ${quick}
     </div>`;
-  } else {
-    const allQuit = slip.every((t) => t.kind === 'quit');
-    const allBuild = slip.every((t) => t.kind === 'build');
-    const status = slipToday
-      ? `今天 ${slipToday} 项${allQuit ? '破功' : allBuild ? '没做到' : '有记录'}`
-      : allQuit ? `守住中 ${slip.length} 项` : allBuild ? `${slip.length} 项没漏` : `${slip.length} 项`;
-    head += `<div class="home-checkin-status">${status}</div>`;
-  }
-
-  const rows = [];
-  for (const t of pending.slice(0, 3)) rows.push(homeSuccessRow(data, t, today, false));
-  for (const t of slip) {
-    if (rows.length >= 3) break;
-    rows.push(homeSlipRow(data, t, today));
-  }
-  for (const t of done) {
-    if (rows.length >= 3) break;
-    rows.push(homeSuccessRow(data, t, today, true));
-  }
-
-  const shownPending = Math.min(pending.length, 3);
-  const shownSlip = Math.min(slip.length, 3 - shownPending);
-  const shownDone = Math.min(done.length, 3 - shownPending - shownSlip);
-  const shown = shownPending + shownSlip + shownDone;
-  const total = pending.length + slip.length + done.length;
-  const more = total - shown;
-
-  el.innerHTML = head + rows.join('') + (more > 0 ? `<button class="mini-more" id="more-checkin" type="button">还有 ${more} 项 ›</button>` : '');
-
+  }).join('');
+  const more = habits.length - shown.length;
+  el.innerHTML = `
+    <div class="section-head"><h3 class="section-title">习惯</h3><button class="mini-more" id="go-checkin" type="button">全部 ›</button></div>
+    <div class="home-checkin-summary">坚持 ${summary.buildMet}/${summary.buildTotal} · 戒除 ${summary.quitHolding} 项守住中</div>
+    ${rows}
+    ${more > 0 ? `<button class="mini-more" id="more-habits" type="button">还有 ${more} 项 ›</button>` : ''}
+  `;
   el.querySelector('#go-checkin')?.addEventListener('click', () => switchTab('checkin'));
-  el.querySelector('#more-checkin')?.addEventListener('click', () => switchTab('checkin'));
-  el.querySelectorAll('.home-checkin-open').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab('checkin'));
-  });
-  el.querySelectorAll('.home-checkin-check input').forEach((cb) => {
-    cb.addEventListener('change', () => {
-      const latest = loadCheckinData();
-      const res = toggleRecord(latest, cb.dataset.id, today, today);
-      if (!res) return;
-      saveCheckinData(latest);
-      renderHomeCheckinCard();
-    });
-  });
-}
-
-function homeSuccessRow(data, theme, today, done = false) {
-  const stats = themeStats(data, theme, today);
-  const verb = theme.kind === 'quit' ? '守住' : '完成';
-  return `
-    <div class="mini-todo home-checkin-row ${done ? 'is-done' : ''}" style="${habitVars(theme)}">
-      <label class="todo-check mini-check home-checkin-check">
-        <input type="checkbox" data-id="${theme.id}" ${done ? 'checked' : ''} aria-label="${done ? '取消' : verb} ${escapeHtml(theme.name)}">
-        <span class="check-ui"></span>
-      </label>
-      <button type="button" class="mini-body home-checkin-open">
-        <span class="mini-title">${escapeHtml(theme.name)}</span>
-        <span class="mini-meta">${escapeHtml(streakText(theme, stats.current))}</span>
-      </button>
-    </div>
-  `;
-}
-
-function homeSlipRow(data, theme, today) {
-  const stats = themeStats(data, theme, today);
-  const slipped = hasRecord(data, theme.id, today);
-  return `
-    <div class="mini-todo home-checkin-row" style="${habitVars(theme)}">
-      <span class="home-checkin-hold" aria-hidden="true">${slipped ? ICON_X : ICON_CHECK}</span>
-      <button type="button" class="mini-body home-checkin-open">
-        <span class="mini-title">${escapeHtml(theme.name)}</span>
-        <span class="mini-meta">${slipped ? `今天${failWord(theme)}` : escapeHtml(streakText(theme, stats.current))}</span>
-      </button>
-    </div>
-  `;
+  el.querySelector('#more-habits')?.addEventListener('click', () => switchTab('checkin'));
+  el.querySelectorAll('[data-home-habit]').forEach((btn) => btn.addEventListener('click', () => {
+    switchTab('checkin');
+    openHabitDetail(btn.dataset.homeHabit);
+  }));
+  el.querySelectorAll('[data-home-action]').forEach((btn) => btn.addEventListener('click', () => {
+    const latest = loadCheckinData();
+    const habit = habitById(latest, btn.dataset.homeId);
+    if (!habit) return;
+    if (btn.dataset.homeAction === 'log') {
+      openLogSheet(habit, today, () => renderHomeCheckinCard());
+      return;
+    }
+    const prev = beforeLongest(habit, latest);
+    toggleComplete(latest, habit.id, today, today);
+    saveCheckinData(latest);
+    import('../checkin-bridge.js').then((m) => m.syncTodosFromHabit(habit.id, today)).catch(() => {});
+    renderHomeCheckinCard();
+  }));
 }

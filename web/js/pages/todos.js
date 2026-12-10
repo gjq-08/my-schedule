@@ -209,6 +209,7 @@ function renderTodosList(todos) {
             ${course ? `<button type="button" class="todo-course" data-course="${course.id}" title="${escapeHtml(course.name)}"><span class="todo-course-dot" style="background:${course.color || '#2878D0'}"></span>${escapeHtml(shortCourseName(course.name))}</button>` : ''}
             ${todo.due_date ? `<span class="todo-due ${isOverdue ? 'due-overdue' : ''}">${todo.due_date.slice(5)}${todo.due_time ? ' ' + todo.due_time : ''}${isOverdue ? ' 已过期' : ''}</span>` : ''}
             ${todo.daily_repeat ? `<span class="todo-repeat">每天</span>` : ''}
+            ${todo.habit_id ? `<span class="todo-repeat">习惯</span>` : ''}
             ${remind ? `<span class="todo-remind remind-icon">${ICON_BELL}${remind.label}</span>` : ''}
           </div>
           ${todo.note ? `<div class="todo-note">${escapeHtml(todo.note)}</div>` : ''}
@@ -271,9 +272,13 @@ function renderTodosList(todos) {
       const id = btn.dataset.id;
       showConfirm('确定删除这条待办？', () => {
         const all = loadTodos();
+        const removed = all.find(t => t.id === id);
         saveTodos(all.filter(t => t.id !== id));
         rerenderTodos();
         showToast('已删除', 'success');
+        if (removed?.habit_id) {
+          import('../checkin-bridge.js').then(m => m.onTodoDeleted(removed)).catch(() => {});
+        }
       });
     });
   });
@@ -294,6 +299,12 @@ function toggleTodo(id) {
 
   saveTodos(all);
   rerenderTodos();
+  const done = todo.daily_repeat ? todo.last_done_date === today : !!todo.completed;
+  if (todo.habit_id || todo.id) {
+    import('../checkin-bridge.js')
+      .then(m => m.handleTodoToggle(todo, done))
+      .catch(() => {});
+  }
 }
 
 export function openTodoForm(todo, onSave) {

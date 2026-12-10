@@ -408,6 +408,7 @@ function renderTodayTodos() {
 
       saveTodos(all);
       renderTodayTodos();
+      import('../checkin-bridge.js').then(m => m.handleTodoToggle(todo, true)).catch(() => {});
     });
   });
 
