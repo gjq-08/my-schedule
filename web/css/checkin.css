@@ -583,11 +583,6 @@
   color: var(--ink-400);
 }
 .home-checkin-row.is-done .mini-title { color: var(--ink-400); }
-.home-checkin-done {
-  padding: 10px 0 2px;
-  font-size: var(--fs-sm);
-  color: var(--ink-500);
-}
 
 @media (max-width: 359px) {
   .checkin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }

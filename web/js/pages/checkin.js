@@ -225,7 +225,7 @@ function renderSlipRow(data, theme, today) {
   const stats = themeStats(data, theme, today);
   const action = failWord(theme);
   return `
-    <div class="checkin-row ${slipped ? 'is-slipped' : ''}" style="${habitVars(theme)}">
+    <div class="checkin-row" style="${habitVars(theme)}">
       <span class="checkin-mark ${slipped ? 'is-slip' : ''}" aria-hidden="true">${slipped ? ICON_X : ICON_CHECK}</span>
       <button type="button" class="checkin-main" data-open="${theme.id}">
         <span class="checkin-title">${escapeHtml(theme.name)}</span>
