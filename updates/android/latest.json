@@ -1,9 +1,9 @@
 {
-  "versionCode": 37,
-  "versionName": "4.28",
-  "notes": "新增「打卡」：可自建主题，按每天或指定星期记录\n支持坚持时打卡、破功时记录两种方式，查看连续、最长与完成率\n月历可补记，主题可归档恢复，首页新增今日打卡\n备份包含打卡数据；保留五套主题、四校教务导入、四个小组件与内更新",
-  "apkObjectPath": "updates/android/my-schedule-4.28.apk",
-  "sha256": "0c44b85ed48a46a041a1aae5c04a79cfd0ad8f020ffb86248f1fa8428cb38661",
-  "size": 5033459,
+  "versionCode": 38,
+  "versionName": "4.29",
+  "notes": "习惯系统全面升级：数量/时长、每日/每周目标、每周N次与隔N天\n戒除型支持完全戒除、次数限制和数量限制，可记录破戒原因\n新增月历、年度热力图、统计中心、成就、复盘、暂停/休息/归档\n习惯可与待办双向同步并设置提醒；兼容 v4.28 旧数据\n保留五套主题、四校教务导入、四个小组件与内更新",
+  "apkObjectPath": "updates/android/my-schedule-4.29.apk",
+  "sha256": "6e56ebaed9f7b32b5adda8b97ac1abd19be7bcb72497675861523d03a5265866",
+  "size": 5062387,
   "publishedAt": "2026-12-10"
 }
