@@ -177,10 +177,11 @@ function renderSuccessRow(data, theme, today) {
   const done = hasRecord(data, theme.id, today);
   const stats = themeStats(data, theme, today);
   const streak = stats.current > 0 ? streakText(theme, stats.current) : '今天开始';
+  const verb = theme.kind === 'quit' ? '守住' : '完成';
   return `
     <div class="checkin-row" style="${habitVars(theme)}">
       <button type="button" class="checkin-check ${done ? 'is-done' : ''}" data-check="${theme.id}"
-        aria-pressed="${done}" aria-label="${done ? '取消' : '完成'} ${escapeHtml(theme.name)}">
+        aria-pressed="${done}" aria-label="${done ? '取消' : verb} ${escapeHtml(theme.name)}">
         <span class="checkin-check-ui">${ICON_CHECK}</span>
       </button>
       <button type="button" class="checkin-main" data-open="${theme.id}">
@@ -365,7 +366,7 @@ function renderDetail(container, theme, data) {
         <div class="checkin-cal-grid">${cells.map((cell) => calendarCell(cell, theme, data, archived)).join('')}</div>
         <div class="checkin-legend">
           ${theme.record_mode === 'success'
-            ? `<span><i class="lg-recorded"></i>已打卡</span><span><i class="lg-plan"></i>计划日</span>`
+            ? `<span><i class="lg-recorded"></i>${theme.kind === 'quit' ? '已守住' : '已打卡'}</span><span><i class="lg-plan"></i>计划日</span>`
             : `<span><i class="lg-plan"></i>计划日（视为${theme.kind === 'quit' ? '守住' : '完成'}）</span><span><i class="lg-slip"></i>${failWord(theme)}</span>`}
           <span><i class="lg-today"></i>今天</span>
         </div>
@@ -406,7 +407,7 @@ function calendarCell(cell, theme, data, archived) {
   if (scheduled) classes.push('is-scheduled');
   if (recorded) classes.push(theme.record_mode === 'success' ? 'is-recorded' : 'is-slip');
   const status = recorded
-    ? (theme.record_mode === 'success' ? '已打卡' : `已记录${failWord(theme)}`)
+    ? (theme.record_mode === 'success' ? (theme.kind === 'quit' ? '已守住' : '已打卡') : `已记录${failWord(theme)}`)
     : scheduled ? '计划日' : '未安排';
   return `<button type="button" class="${classes.join(' ')}" data-date="${cell.date}"
     ${clickable ? '' : 'disabled'} aria-label="${fmtMonthDay(cell.date)}，${status}">${cell.day}</button>`;
@@ -757,10 +758,11 @@ export function renderHomeCheckinCard() {
 
 function homeSuccessRow(data, theme, today, done = false) {
   const stats = themeStats(data, theme, today);
+  const verb = theme.kind === 'quit' ? '守住' : '完成';
   return `
     <div class="mini-todo home-checkin-row ${done ? 'is-done' : ''}" style="${habitVars(theme)}">
       <label class="todo-check mini-check home-checkin-check">
-        <input type="checkbox" data-id="${theme.id}" ${done ? 'checked' : ''} aria-label="${done ? '取消' : '完成'} ${escapeHtml(theme.name)}">
+        <input type="checkbox" data-id="${theme.id}" ${done ? 'checked' : ''} aria-label="${done ? '取消' : verb} ${escapeHtml(theme.name)}">
         <span class="check-ui"></span>
       </label>
       <button type="button" class="mini-body home-checkin-open">
