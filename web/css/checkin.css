@@ -253,6 +253,12 @@
   gap: 2px;
   min-width: 0;
 }
+.checkin-title-wrap .page-title,
+.checkin-title-wrap .page-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .checkin-detail {
   max-width: 760px;
