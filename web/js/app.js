@@ -8,6 +8,7 @@ import { renderActivitiesPage } from './pages/activities.js';
 import { renderHomePage } from './pages/home.js';
 import { renderTodosPage } from './pages/todos.js';
 import { renderCountdownPage } from './pages/countdown.js';
+import { renderCheckinPage, resetCheckinView } from './pages/checkin.js';
 import { initReminderEngine } from './reminder.js';
 import { initNativeNotify, requestReminderSync } from './native-notify.js';
 import { initWidgetBridge, widgetOnVisible } from './widget-snapshot.js';
@@ -145,6 +146,9 @@ function renderCurrentPage() {
     case 'todos':
       renderTodosPage(content);
       break;
+    case 'checkin':
+      renderCheckinPage(content);
+      break;
     case 'countdown':
       renderCountdownPage(content);
       break;
@@ -152,6 +156,7 @@ function renderCurrentPage() {
 }
 
 function switchTab(tab) {
+  if (tab === 'checkin') resetCheckinView();
   state.currentTab = tab;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
   document.querySelectorAll('.btab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));

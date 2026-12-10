@@ -1,0 +1,594 @@
+/* =========================================================
+   打卡
+   ========================================================= */
+.checkin-page { padding-bottom: 8px; }
+
+.checkin-section { margin-bottom: 26px; }
+.checkin-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 2px;
+}
+.checkin-progress-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--canvas-2);
+  overflow: hidden;
+}
+.checkin-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blue-500);
+  transition: width 0.35s var(--ease);
+}
+.checkin-progress-text {
+  font-family: var(--font-head);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  color: var(--ink-400);
+  font-variant-numeric: tabular-nums;
+}
+.checkin-line {
+  margin: 7px 0 1px;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
+}
+.checkin-list { margin-top: 2px; }
+
+.checkin-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+}
+.checkin-row + .checkin-row { border-top: 1px solid var(--line); }
+
+.checkin-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+}
+.checkin-check-ui {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--habit, var(--blue-500));
+  border-radius: 50%;
+  background: var(--surface);
+  transition: background var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), transform var(--dur-1) var(--ease);
+}
+.checkin-check-ui svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity var(--dur-1) var(--ease), transform var(--dur-2) var(--ease);
+}
+.checkin-check.is-done .checkin-check-ui {
+  background: var(--habit-ink, var(--blue-700));
+  border-color: var(--habit-ink, var(--blue-700));
+}
+.checkin-check.is-done .checkin-check-ui svg { opacity: 1; transform: scale(1); }
+.checkin-check:active .checkin-check-ui { transform: scale(0.9); }
+.checkin-check:focus-visible .checkin-check-ui { box-shadow: 0 0 0 3px var(--blue-100); }
+
+.checkin-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.checkin-title {
+  overflow: hidden;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ink-900);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.checkin-meta {
+  overflow: hidden;
+  font-family: var(--font-head);
+  font-size: var(--fs-2xs);
+  color: var(--ink-400);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.checkin-streak {
+  flex-shrink: 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--ink-400);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.checkin-streak.is-slip { color: var(--coral-text); }
+
+.checkin-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.checkin-slip-btn {
+  padding: 2px 0;
+  background: none;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--ink-400);
+  cursor: pointer;
+}
+.checkin-slip-btn:hover { color: var(--coral-text); }
+.checkin-slip-btn.is-undo { color: var(--blue-700); }
+
+.checkin-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--habit, var(--blue-500)) 14%, var(--surface));
+  color: var(--habit-ink, var(--blue-700));
+}
+.checkin-mark svg { width: 14px; height: 14px; }
+.checkin-mark.is-slip {
+  background: var(--coral-soft);
+  color: var(--coral-text);
+}
+
+.checkin-dayoff {
+  padding: 30px 18px;
+  border-radius: var(--r-3);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+  text-align: center;
+}
+.checkin-dayoff-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ink-700);
+}
+.checkin-dayoff-sub {
+  margin-top: 5px;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
+}
+
+.checkin-archived {
+  margin-top: 20px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.checkin-archived summary {
+  padding: 6px 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
+  cursor: pointer;
+  list-style: none;
+}
+.checkin-archived summary::-webkit-details-marker { display: none; }
+.checkin-archived-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.checkin-archived-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.checkin-archived-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  color: var(--ink-700);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.checkin-archived-meta {
+  font-family: var(--font-head);
+  font-size: var(--fs-2xs);
+  color: var(--ink-400);
+  white-space: nowrap;
+}
+.checkin-archived-chevron { display: flex; color: var(--ink-300); }
+.checkin-archived-chevron svg { width: 15px; height: 15px; }
+
+.todo-empty .btn { margin-top: 4px; }
+
+/* ---------- 详情 ---------- */
+.checkin-detail-head {
+  max-width: 760px;
+  margin-right: auto;
+  margin-left: auto;
+}
+.checkin-detail-head .page-heading {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.checkin-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--r-2);
+  color: var(--ink-500);
+  transition: var(--transition);
+}
+.checkin-back svg { width: 20px; height: 20px; }
+.checkin-back:hover { background: var(--blue-50); color: var(--blue-700); }
+.checkin-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.checkin-detail {
+  max-width: 760px;
+  margin: 0 auto;
+}
+.checkin-hero {
+  padding: 18px;
+  border-radius: var(--r-3);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.checkin-hero-num {
+  font-family: var(--font-head);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink-900);
+  font-variant-numeric: tabular-nums;
+}
+.checkin-hero-label {
+  margin-top: 7px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-500);
+}
+.checkin-hero-line {
+  margin-top: 5px;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
+}
+
+.checkin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.checkin-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 10px;
+  border-radius: var(--r-3);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.checkin-stat-num {
+  font-family: var(--font-head);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink-900);
+  font-variant-numeric: tabular-nums;
+}
+.checkin-stat-label {
+  font-size: var(--fs-2xs);
+  color: var(--ink-400);
+}
+.checkin-last {
+  margin: 8px 2px 0;
+  font-family: var(--font-head);
+  font-size: var(--fs-2xs);
+  color: var(--ink-400);
+}
+
+.checkin-cal {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--r-3);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.checkin-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.checkin-cal-title {
+  font-family: var(--font-head);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--ink-900);
+  font-variant-numeric: tabular-nums;
+}
+.checkin-cal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-2);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink-400);
+  transition: var(--transition);
+}
+.checkin-cal-btn:hover:not(:disabled) { background: var(--blue-50); color: var(--blue-700); }
+.checkin-cal-btn:disabled { opacity: 0.28; cursor: default; }
+
+.checkin-cal-week,
+.checkin-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.checkin-cal-week { margin-bottom: 5px; }
+.checkin-cal-week span {
+  text-align: center;
+  font-size: var(--fs-2xs);
+  color: var(--ink-400);
+}
+.checkin-cal-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  min-height: 32px;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--ink-500);
+  font-family: var(--font-head);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+.checkin-cal-cell.is-empty { visibility: hidden; }
+.checkin-cal-cell.is-scheduled {
+  background: color-mix(in srgb, var(--blue-500) 8%, var(--surface));
+  color: var(--ink-700);
+  cursor: pointer;
+}
+.checkin-cal-cell.is-scheduled:not(:disabled):hover { border-color: var(--habit, var(--blue-500)); }
+.checkin-cal-cell.is-future { opacity: 0.34; cursor: default; }
+.checkin-cal-cell.is-today { border-color: var(--blue-500); }
+.checkin-cal-cell.is-recorded {
+  background: var(--habit-ink, var(--blue-700));
+  border-color: var(--habit-ink, var(--blue-700));
+  color: #fff;
+}
+.checkin-cal-cell.is-slip {
+  background: var(--coral-soft);
+  border-color: color-mix(in srgb, var(--coral-strong) 30%, transparent);
+  color: var(--coral-text);
+}
+.checkin-cal-cell.is-slip::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--coral-strong);
+}
+.checkin-cal-cell:focus-visible { outline: 3px solid var(--blue-100); outline-offset: 1px; }
+
+.checkin-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 11px;
+  font-size: var(--fs-2xs);
+  color: var(--ink-400);
+}
+.checkin-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.checkin-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.checkin-legend .lg-recorded { background: var(--habit-ink, var(--blue-700)); }
+.checkin-legend .lg-plan {
+  border: 1px solid var(--line-2);
+  background: color-mix(in srgb, var(--blue-500) 8%, var(--surface));
+}
+.checkin-legend .lg-slip {
+  border: 1px solid color-mix(in srgb, var(--coral-strong) 30%, transparent);
+  background: var(--coral-soft);
+}
+.checkin-legend .lg-today {
+  border: 1.5px solid var(--blue-500);
+  background: transparent;
+}
+.checkin-cal-hint {
+  margin-top: 9px;
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+  color: var(--ink-400);
+}
+
+.checkin-footer-line {
+  margin: 16px 2px 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
+}
+.checkin-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.checkin-actions .btn { flex: 1; }
+
+/* ---------- 表单 ---------- */
+.checkin-color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.checkin-color {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch, var(--blue-500));
+  box-shadow: inset 0 0 0 2px var(--surface);
+  cursor: pointer;
+  transition: transform var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.checkin-color:active { transform: scale(0.92); }
+.checkin-color.is-selected { border-color: var(--ink-700); }
+
+.checkin-mode-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.checkin-mode-card {
+  padding: 11px 13px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+.checkin-mode-card:hover:not(:disabled) { border-color: var(--blue-300); }
+.checkin-mode-card.is-selected {
+  border-color: var(--blue-500);
+  background: var(--blue-50);
+}
+.checkin-mode-card:disabled { cursor: default; opacity: 0.72; }
+.checkin-mode-title {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+.checkin-mode-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+  color: var(--ink-400);
+}
+.checkin-seg {
+  display: flex;
+  width: 100%;
+}
+.checkin-seg .seg-item {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+}
+.checkin-weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.checkin-weekdays[hidden] { display: none; }
+.checkin-weekday {
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink-500);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.checkin-weekday:hover { border-color: var(--blue-300); color: var(--blue-700); }
+.checkin-weekday.is-selected {
+  border-color: var(--blue-500);
+  background: var(--blue-50);
+  color: var(--blue-700);
+}
+
+/* ---------- 首页卡片 ---------- */
+.home-checkin-row .todo-check input:checked ~ .check-ui {
+  background: var(--habit-ink, var(--blue-700));
+  border-color: var(--habit-ink, var(--blue-700));
+}
+.home-checkin-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.home-checkin-hold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--habit, var(--blue-500)) 14%, var(--surface));
+  color: var(--habit-ink, var(--blue-700));
+}
+.home-checkin-hold svg { width: 11px; height: 11px; }
+.home-checkin-status {
+  margin: 1px 0 2px;
+  font-size: var(--fs-2xs);
+  color: var(--ink-400);
+}
+.home-checkin-row.is-done .mini-title { color: var(--ink-400); }
+.home-checkin-done {
+  padding: 10px 0 2px;
+  font-size: var(--fs-sm);
+  color: var(--ink-500);
+}
+
+@media (max-width: 359px) {
+  .checkin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -1,10 +1,10 @@
 // backup.js - 数据备份导出/导入
-// 把 5 个本地存储键打包成单个 JSON；导入前校验 + 预览 + 确认覆盖。
+// 把 6 个本地存储键打包成单个 JSON；导入前校验 + 预览 + 确认覆盖。
 // 导出：浏览器走下载；App 走 Filesystem 写缓存 + Share 分享（需含这两个插件的版本）。
 // 导入：<input type=file> + FileReader，浏览器与 App WebView 通用。
 import { isNative } from './native-notify.js';
 
-const KEYS = ['appData', 'localMeta', 'todos', 'countdowns', 'reminderSettings'];
+const KEYS = ['appData', 'localMeta', 'todos', 'countdowns', 'checkins', 'reminderSettings'];
 const FORMAT = 'my-schedule-backup';
 const VERSION = 1;
 
@@ -77,6 +77,11 @@ export function validateBackup(obj) {
   if (ad.activities != null && !Array.isArray(ad.activities)) throw new Error('备份中的日程数据格式不对');
   if (p.todos != null && !Array.isArray(p.todos)) throw new Error('备份中的待办数据格式不对');
   if (p.countdowns != null && !Array.isArray(p.countdowns)) throw new Error('备份中的倒计日数据格式不对');
+  if (p.checkins != null) {
+    if (typeof p.checkins !== 'object' || Array.isArray(p.checkins)) throw new Error('备份中的打卡数据格式不对');
+    if (p.checkins.themes != null && !Array.isArray(p.checkins.themes)) throw new Error('备份中的打卡主题格式不对');
+    if (p.checkins.records != null && (typeof p.checkins.records !== 'object' || Array.isArray(p.checkins.records))) throw new Error('备份中的打卡记录格式不对');
+  }
   if (p.reminderSettings != null && (typeof p.reminderSettings !== 'object' || Array.isArray(p.reminderSettings))) throw new Error('备份中的提醒设置格式不对');
   if (p.localMeta != null && (typeof p.localMeta !== 'object' || Array.isArray(p.localMeta))) throw new Error('备份中的元数据格式不对');
   return p;
@@ -93,6 +98,8 @@ export function previewCounts(p) {
     tags: (ad.tags || []).length,
     todos: (p.todos || []).length,
     countdowns: (p.countdowns || []).length,
+    checkinThemes: (p.checkins?.themes || []).length,
+    checkinRecords: Object.values(p.checkins?.records || {}).reduce((n, list) => n + (Array.isArray(list) ? list.length : 0), 0),
   };
 }
 
@@ -103,6 +110,8 @@ export function applyBackup(p) {
   else localStorage.removeItem('localMeta');
   localStorage.setItem('todos', JSON.stringify(p.todos || []));
   localStorage.setItem('countdowns', JSON.stringify(p.countdowns || []));
+  // 旧备份没有 checkins 时保留本机打卡，避免恢复旧文件把打卡清空
+  if (p.checkins != null) localStorage.setItem('checkins', JSON.stringify(p.checkins));
   if (p.reminderSettings != null) localStorage.setItem('reminderSettings', JSON.stringify(p.reminderSettings));
   else localStorage.removeItem('reminderSettings');
 }

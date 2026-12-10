@@ -5,6 +5,7 @@ import { WEEKDAY_NAMES } from '../config.js';
 import { escapeHtml } from '../ui.js';
 import { loadTodos, isTodoCompleted, saveTodos } from './todos.js';
 import { loadUpcomingCountdowns } from './countdown.js';
+import { renderHomeCheckinCard } from './checkin.js';
 import { ICON_BELL, ICON_CALENDAR, ICON_CHECK_SQUARE } from '../icons.js';
 import { MASCOT_GLIDE } from '../mascot.js';
 
@@ -70,6 +71,7 @@ export function renderHomePage(container, data) {
           </div>
           <div id="today-todos"></div>
         </section>
+        <section class="side-block home-card" id="home-checkin" hidden></section>
         <section class="side-block home-card" id="today-countdown"></section>
       </aside>
     </div>
@@ -78,6 +80,7 @@ export function renderHomePage(container, data) {
   renderNextUpcoming(data, today);
   renderTodayTimeline(data, today);
   renderTodayTodos();
+  renderHomeCheckinCard();
   renderTodayCountdown();
 
   document.getElementById('go-todos')?.addEventListener('click', () => switchTab('todos'));
